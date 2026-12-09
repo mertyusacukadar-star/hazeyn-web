@@ -6,7 +6,7 @@ const source=fs.readFileSync(require.resolve('../public/app.js'),'utf8');
 const slice=(from,to)=>source.slice(source.indexOf(from),source.indexOf(to,source.indexOf(from)));
 const saveTourSource=slice('    async function saveTour(e)', '    function resetReviewForm');
 const citiesSource=slice('    const TURKEY_PROVINCES = ', '    function normalizedTourStatus');
-const persistSource=slice('    async function saveData(options = {})', '    async function saveLegacyData');
+const persistSource=slice('    // Kayıt önce bu cihaza yazılır ve hemen tamamlanmış sayılır', '    async function saveLegacyData');
 function fixture(){
  const fields={};const $=id=>fields[id]||=({value:'',disabled:false,dataset:{}});
  for(const [,id] of saveTourSource.matchAll(/\$\('([^']+)'\)/g))$(id);
@@ -16,7 +16,7 @@ function fixture(){
  let ids=0;const warnings=[];
  const env={$ ,state:{tours:[],settings:{},_meta:{serverRevision:'1'}},IS_APP_MODE:true,serverBase:{tours:[],settings:{},_meta:{serverRevision:'1'}},currentCompanyId:'afyon',clone:structuredClone,mergeDefaults:structuredClone,
   tempTourImage:'',tempTourDetailBannerImage:'',tempHotelMekkeImages:[],tempHotelMedineImages:[],tempTourGroupImages:[],requirePermission:()=>true,uid:()=>`new-${++ids}`,uniqueList:a=>[...new Set(a)],linesToList:()=>[],cleanRoomPrices:x=>x,uniqueTourSlug:x=>x,defaultTourSlug:()=> 'test',slugifyTR:s=>String(s).toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/\s+/g,'-'),positiveInteger:Number,normalizeTour:x=>x,seoTextsForTour:()=>({title:'',description:''}),toast:m=>warnings.push(m),renderTourAdmin(){},renderPassengerTourSelect(){},renderDashboard(){},
-  resetTourForm:()=>{$('tourId').value='';$('tourTitle').value='';delete form._saveBase;},window:{TurizmStateSync:Sync,TurizmPassengerRegistration:Registration,dispatchEvent(){}},Event:class{},authorizedHeaders:h=>h,statePayloadForSave:structuredClone,cacheDataLocally:async()=>{},prunePaymentOutbox:async()=>{},reapplyPaymentOutbox:async()=>false,flushPaymentOutbox:async()=>{},rememberServerBase:async s=>env.serverBase=structuredClone(s),fetchSaveBaseline:async()=>null,idbSet:async()=>{},companyCacheKey:()=>env.currentCompanyId
+  resetTourForm:()=>{$('tourId').value='';$('tourTitle').value='';delete form._saveBase;},window:{TurizmStateSync:Sync,TurizmPassengerRegistration:Registration,dispatchEvent(){}},Event:class{},authorizedHeaders:h=>h,statePayloadForSave:structuredClone,cacheDataLocally:async()=>{},setTimeout:(fn,ms)=>ms===1500?setTimeout(fn,ms):0,clearTimeout:id=>id&&clearTimeout(id),setSyncStatus(){},refreshAfterBackgroundSync(){},idbGet:async()=>null,queuePaymentOps:async()=>{},paymentOpsMissingFrom:()=>[],openRecovery(){},console,prunePaymentOutbox:async()=>{},reapplyPaymentOutbox:async()=>false,flushPaymentOutbox:async()=>{},rememberServerBase:async s=>env.serverBase=structuredClone(s),fetchSaveBaseline:async()=>null,idbSet:async()=>{},companyCacheKey:()=>env.currentCompanyId
  };
  const context=vm.createContext(env);vm.runInContext(citiesSource+saveTourSource,context);
  return {env,fields,context,button,warnings,ids:()=>ids};
@@ -36,8 +36,9 @@ function fixture(){
  lost.env.fetchRemoteData=async()=>structuredClone(server);
  lost.env.fetch=async(_,opts)=>{server=JSON.parse(opts.body);server._meta={serverRevision:String(++posts+1),pendingSync:false};if(posts===1)throw Error('Lost acknowledgement');return {ok:true,status:200,json:async()=>({revision:server._meta.serverRevision,state:server})};};
  vm.runInContext(persistSource,lost.context);
- await lost.env.saveTour(e);assert.equal(lost.env.state._meta.pendingSync,true);assert.equal(server.tours.length,1);
- await lost.env.saveTour(e);assert.equal(server.tours.length,1);assert.equal(lost.env.state._meta.pendingSync,false);assert.equal(lost.ids(),1);
+ // Onay kaybolsa da tur cihazda kayıtlıdır; arka plandaki yeniden gönderim aynı turu ikinci kez oluşturmaz.
+ await lost.env.saveTour(e);assert.equal(lost.env.state._meta.pendingSync,true);assert.equal(server.tours.length,1);assert.equal(lost.env.state.tours.length,1);
+ await lost.env.requestSync();assert.equal(server.tours.length,1);assert.equal(lost.env.state._meta.pendingSync,false);assert.equal(lost.ids(),1);
  assert.equal(vm.runInContext('TURKEY_PROVINCES.length',f.context),81);
  assert.equal(f.env.departureCityLabel({departureCities:'Ankara, İstanbul, Konya'}),'Ankara / İstanbul / Konya çıkışlı');
  assert.equal(f.env.departureCityLabel({departureCities:'Eskişehir / Özel buluşma noktası'}),'Eskişehir / Özel buluşma noktası çıkışlı');

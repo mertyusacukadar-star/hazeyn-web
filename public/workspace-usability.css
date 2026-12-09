@@ -135,3 +135,5 @@
 .mini-bus-legend{display:flex;gap:10px;justify-content:center;margin-top:8px;font-size:10px;color:var(--muted,#64756f)}
 .mini-bus-legend i{display:inline-block;width:9px;height:9px;margin-right:4px;border:1px solid var(--line,#cfd8d4);border-radius:2px;vertical-align:-1px}
 .mini-bus-legend i.taken{background:#00000038;border-color:transparent}.mini-bus-legend i.staff{background:#3d3420;border-color:#7a6430}
+/* Bu cihazda kayıtlı, gönderilmeyi bekleyen değişiklik: altta sakin bir kutu; dokununca hemen gönderilir. */
+.data-save-status.waiting{top:auto;bottom:16px;padding:9px 14px;border-color:#e0b85c;background:#4a3a12;color:#fff6dc;font-size:13px;pointer-events:auto;cursor:pointer}.data-save-status.waiting span{width:9px;height:9px;border:0;border-radius:50%;background:#f2c14e;animation:none}

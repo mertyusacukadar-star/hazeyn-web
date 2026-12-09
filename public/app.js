@@ -1428,6 +1428,29 @@
         }
     }
 
+    // Arka planda birleşen başka cihaz değişiklikleri ekrana gelir; açık bir düzenleme varsa bozulmaz,
+    // ekran bir sonraki açılışta güncellenir.
+    function refreshAfterBackgroundSync() {
+        if (!IS_APP_MODE || !adminLoggedIn || typeof document === 'undefined') return;
+        if (document.querySelector('dialog[open]')) return;
+        if (!workspaceUI?.hasChanges() && !busWorkspace?.isDirty?.()) { renderAdmin(); return; }
+        // Başka bir bölümde kaydedilmemiş yazı varken formlar yeniden doldurulmaz; otobüs düzeni kendi
+        // kaydedilmemiş planını koruduğu için açıksa yine güncellenir.
+        if ($('tab-buses')?.classList.contains('active')) renderBusWorkspace();
+    }
+
+    // Gönderim durumu: kaydediliyor / bu cihazda bekliyor (dokununca hemen gönderir) / tamam (gizli).
+    function setSyncStatus(status) {
+        const box = typeof document !== 'undefined' ? dataSaveStatus : null;
+        if (!box) return;
+        box.classList.toggle('waiting', status === 'waiting');
+        box.hidden = status === 'done';
+        const label = status !== 'waiting' ? 'İşleminiz kaydediliyor…'
+            : navigator.onLine === false ? 'İnternet yok · değişiklikler bu cihazda kayıtlı, bağlantı gelince gönderilecek'
+            : 'Bu cihazda kayıtlı · sunucuya gönderilmeyi bekliyor (dokunun, hemen gönderilsin)';
+        box.innerHTML = '<span aria-hidden="true"></span> ' + label;
+    }
+
     async function cacheDataLocally(data) {
         const key = companyCacheKey();
         await idbSet(key, data);
@@ -1469,13 +1492,14 @@
         const local = parseJson(localStorage.getItem(key));
         const indexed = await idbGet(key);
         const bestLocal = chooseBestData([indexed, local]);
-        const preserve=shouldPreserveUnsyncedLocal(remote,bestLocal);
-        // Sunucu kaydı eski bir taslağın yerine geçerken taslaktaki makbuzlar kuyruğa alınır.
-        if(!preserve&&bestLocal?._meta?.pendingSync)await queuePaymentOps(paymentOpsMissingFrom(bestLocal,remote));
+        // Bu cihazda gönderilmeyi bekleyen değişiklik varsa sunucu kaydı onu ezmez: cihazdaki kayıt
+        // açılır ve arka plandaki gönderim sunucudaki yeni değişikliklerle birleştirerek kaydeder.
+        const preserve=IS_APP_MODE?bestLocal?._meta?.pendingSync===true:shouldPreserveUnsyncedLocal(remote,bestLocal);
         state = mergeDefaults(preserve ? bestLocal : remote);
         serverBase=preserve ? await idbGet(key+':server-base') : null;
         if(!preserve){await rememberServerBase(state);await reapplyPaymentOutbox();setTimeout(()=>void flushPaymentOutbox(),0);}
         await cacheDataLocally(state);
+        if(preserve&&IS_APP_MODE)setTimeout(()=>void requestSync(),0);
         return true;
     }
 
@@ -1618,9 +1642,9 @@
         }
         return applied;
     }
-    async function prunePaymentOutbox() {
+    async function prunePaymentOutbox(confirmed = state) {
         const queued = await readPaymentOutbox();
-        if (queued.length) await idbSet(paymentOutboxKey(), queued.filter(op => paymentOpStatus(state, op) !== 'done'));
+        if (queued.length) await idbSet(paymentOutboxKey(), queued.filter(op => paymentOpStatus(confirmed, op) !== 'done'));
     }
     async function flushPaymentOutbox() {
         if (!IS_APP_MODE || state?._meta?.pendingSync || !hasPermission('recordPayments')) return;
@@ -1629,64 +1653,147 @@
         renderAccounting(accountingSearchQuery);
         if (await saveData({ keepLocalAccounting: true })) toast('Bu cihazda bekleyen makbuzlar sunucuya kaydedildi.');
     }
+    // Kayıt önce bu cihaza yazılır ve hemen tamamlanmış sayılır; sunucuya gönderim arka planda yapılır.
+    // İnternet yoksa ya da yavaşsa değişiklik cihazda bekler ve bağlantı gelince kendiliğinden gönderilir.
+    // Aynı anda başka cihazda yapılan değişikliklerle alan alan birleştirilir: eklenenler ve farklı
+    // alanlar ikisinden de korunur, aynı alanda son kaydeden geçerli olur, değiştirilmiş bir kayıt
+    // başka cihazdan silinmez. Hiçbir kayıt çakışma yüzünden bekletilmez.
+    const SYNC_WAIT_MS = 1500, STALE_DRAFT_MS = 24 * 60 * 60 * 1000;
+    let syncRun = null, syncRetryTimer = 0, syncFailures = 0, syncOperationBase = null, syncBroughtRemote = false;
     async function saveData(options = {}) {
-        saveData.pending=(saveData.pending||0)+1;
-        const indicator = typeof document !== 'undefined' ? $('dataSaveStatus') : null;
-        if (indicator) indicator.hidden = false;
-        try{return await persistData(options);}finally{
-            saveData.pending--;
-            if (indicator && !saveData.pending) indicator.hidden = true;
-        }
+        if (!IS_APP_MODE) return persistData(options);
+        delete state.settings.adminPassword; delete state.settings.password;
+        const now = Date.now(), wasPending = state._meta?.pendingSync === true;
+        state._meta = { ...(state._meta || {}), pendingSync: true, pendingSince: wasPending ? (state._meta.pendingSince || now) : now, updatedAt: Math.max(now, Number(state._meta?.updatedAt || 0) + 1) };
+        if (options.operationBase && !syncOperationBase) syncOperationBase = clone(options.operationBase);
+        await cacheDataLocally(state);
+        // Sunucu hızlı yanıt verirse onaylı kayıt ekrana gelir; yavaşsa işlem cihazdaki kayıtla devam eder.
+        let timer;
+        const result = await Promise.race([requestSync(), new Promise(resolve => { timer = setTimeout(() => resolve('later'), SYNC_WAIT_MS); })]);
+        clearTimeout(timer);
+        return result !== 'rejected';
     }
-    async function persistData(options = {}) {
-        if(!IS_APP_MODE)return saveLegacyData(options);
-        delete state.settings.adminPassword;delete state.settings.password;
-        const intent=clone(state);
-        let base=serverBase&&serverBase._meta?.serverRevision===intent._meta?.serverRevision?clone(serverBase):null;
-        const company=currentCompanyId;
-        let isolated=false;
-        const preserve=async message=>{if(company!==currentCompanyId)return false;state=mergeDefaults(intent);state._meta={...state._meta,pendingSync:true,updatedAt:Math.max(Date.now(),Number(state._meta.updatedAt||0)+1)};await cacheDataLocally(state);toast(message,()=>{openRecovery();return '#exportBtn';});return false;};
-        for(let attempt=0;attempt<3;attempt++){
-            // A confirmed baseline allows a revision-checked POST without a preceding GET.
-            // A 409 still fetches and merges current data before retrying; unbased drafts
-            // and unchanged saves retain the existing read/recovery path.
-            const fastWrite = attempt === 0 && base && intent._meta?.pendingSync !== true
-                && !window.TurizmStateSync.sameData(intent, base);
-            const raw = fastWrite ? base : await fetchRemoteData({admin:true});
-            if(company!==currentCompanyId)return false;
-            if(!raw)return preserve('Sunucuya ulaşılamadı. Değişiklikler bu cihazda korundu; bağlantı gelince tekrar kaydedin.');
-            const latest=mergeDefaults(raw);let candidate=clone(intent);
-            if(window.TurizmStateSync.sameData(intent,latest)||(base&&!isolated&&window.TurizmStateSync.sameData(intent,base))){state=latest;await rememberServerBase(state);await cacheDataLocally(state);await prunePaymentOutbox();window.dispatchEvent(new Event('turizm-data-saved'));return true;}
-            if(intent._meta?.serverRevision!==latest._meta?.serverRevision){
-                if(!base)base=await fetchSaveBaseline(company,intent._meta?.serverRevision);
-                if(company!==currentCompanyId)return false;
-                if(!base&&options.operationBase){
-                    // Only the confirmed operation is rebased. An old untracked draft
-                    // must never replace unrelated server records or restore old deletions.
-                    base=clone(options.operationBase);isolated=true;
-                    await idbSet(companyCacheKey()+':unbased-draft',{company,state:intent,createdAt:new Date().toISOString()});
-                }
-                if(!base)return preserve('Bu cihazda güncel kayıtla karşılaştırılacak önceki sürüm yok. Değişiklikleriniz korundu; yedek ve kurtarma bölümünden cihaz taslağını yedekleyin.');
-                const merged=window.TurizmStateSync.merge(base,intent,latest);
-                if(!merged.ok)return preserve('Aynı kayıt başka bir cihazda da değiştirildi. Değişiklikleriniz bu cihazda korundu. Güncel kaydı görmek için Senkronize Et düğmesine basın.');
-                candidate=merged.state;
+    function requestSync() {
+        if (!IS_APP_MODE || !state?._meta?.pendingSync) return Promise.resolve('saved');
+        if (syncRun) return syncRun;
+        clearTimeout(syncRetryTimer);
+        setSyncStatus('sending');
+        saveData.pending = 1;
+        syncRun = (async () => {
+            let result = 'saved';
+            // Gönderim sürerken yeni kayıt yapıldıysa (bekleyen işaret yeniden konduysa) bir tur daha gönderilir.
+            for (let round = 0; round < 5; round++) {
+                result = await syncOnce();
+                if (!['saved', 'unbased'].includes(result) || !state?._meta?.pendingSync) break;
             }
-            candidate._meta={...latest._meta,updatedAt:Math.max(Date.now(),Number(latest._meta?.updatedAt||0)+1),pendingSync:false};
-            const payload=statePayloadForSave(candidate);
-            try{
-                const response=await fetch('/api/data?company='+encodeURIComponent(company),{method:'POST',headers:authorizedHeaders({'Content-Type':'application/json'}),body:JSON.stringify(payload)});
-                const saved=await response.json();
-                if(response.status===409&&attempt<2)continue;
-                if(!response.ok)throw Error(saved.error||'Sunucu kaydı başarısız.');
-                if(company!==currentCompanyId)return true;
-                if(!saved.revision)throw Error('Sunucu kayıt onayı doğrulanamadı.');
-                payload._meta.serverRevision=saved.revision;state=mergeDefaults(saved.state||payload);
-                await rememberServerBase(state);await cacheDataLocally(state);await prunePaymentOutbox();
-                window.dispatchEvent(new Event('turizm-data-saved'));return true;
-            }catch(error){return preserve((error.message||'Sunucu kaydı başarısız.')+' Değişiklikler bu cihazda korundu.');}
-        }
-        return preserve('Kayıt şu anda başka bir cihazda güncelleniyor. Değişiklikleriniz korundu; tekrar kaydedin.');
+            return result;
+        })().catch(error => { console.error(error); return 'offline'; }).then(result => { syncRun = null; saveData.pending = 0; afterSync(result); return result; });
+        return syncRun;
     }
+    function afterSync(result) {
+        if (syncBroughtRemote) { syncBroughtRemote = false; refreshAfterBackgroundSync(); }
+        if (!state?._meta?.pendingSync) { syncFailures = 0; setSyncStatus('done'); return; }
+        // Bağlantı yoksa gönderim 5 sn, 10 sn, 20 sn… en çok 1 dakika arayla kendiliğinden yeniden denenir.
+        syncFailures = result === 'offline' ? syncFailures + 1 : 1;
+        clearTimeout(syncRetryTimer);
+        syncRetryTimer = setTimeout(() => void requestSync(), Math.min(60000, 5000 * 2 ** Math.min(syncFailures - 1, 4)));
+        setSyncStatus('waiting');
+    }
+    // Gönderim sürerken yapılan yeni değişiklikler kaybolmaz: sunucunun onayladığı kaydın üstüne yeniden uygulanır.
+    async function adoptServer(intent, confirmed) {
+        // Sunucunun kaydı gönderilenden farklıysa başka cihazların değişiklikleri de gelmiştir.
+        if (!window.TurizmStateSync.sameData(intent, confirmed)) syncBroughtRemote = true;
+        if (window.TurizmStateSync.sameData(intent, state)) state = confirmed;
+        else {
+            const merged = window.TurizmStateSync.merge(intent, state, confirmed, { resolve: 'local' });
+            state = merged.state;
+            state._meta = { ...(confirmed._meta || {}), pendingSync: true, pendingSince: Date.now(), updatedAt: Math.max(Date.now(), Number(confirmed._meta?.updatedAt || 0) + 1) };
+        }
+        await rememberServerBase(confirmed); await cacheDataLocally(state); await prunePaymentOutbox(confirmed);
+        window.dispatchEvent(new Event('turizm-data-saved'));
+        return 'saved';
+    }
+    // Karşılaştırılacak önceki sunucu sürümü olmayan eski taslak: taslak yedeklenir, makbuzları kuyruğa
+    // alınır ve güncel kayıt açılır. Eski taslak sunucudaki silmeleri geri getiremez.
+    async function adoptUnbased(intent, latest) {
+        await idbSet(companyCacheKey() + ':unbased-draft', { company: currentCompanyId, state: intent, createdAt: new Date().toISOString() });
+        await queuePaymentOps(paymentOpsMissingFrom(intent, latest));
+        state = latest; await rememberServerBase(latest);
+        if (await reapplyPaymentOutbox()) state._meta = { ...state._meta, pendingSync: true, pendingSince: Date.now(), updatedAt: Math.max(Date.now(), Number(state._meta?.updatedAt || 0) + 1) };
+        await cacheDataLocally(state);
+        toast('Bu cihazdaki eski taslak güncel kayıtla karşılaştırılamadı. Taslak yedeklendi, güncel kayıt açıldı; makbuzlar korunur.', () => { openRecovery(); return '#exportBtn'; });
+        return 'unbased';
+    }
+    // Sunucu değişikliği yetki ya da doğrulama nedeniyle kabul etmezse sonsuza kadar denenmez:
+    // cihazdaki kayıt yedeklenir ve son onaylı kayda dönülür.
+    async function rejectDraft(message) {
+        const draft = clone(state), remote = serverBase ? clone(serverBase) : mergeDefaults(await fetchRemoteData({ admin: true }) || draft);
+        await idbSet(companyCacheKey() + ':unbased-draft', { company: currentCompanyId, state: draft, createdAt: new Date().toISOString(), reason: message });
+        await queuePaymentOps(paymentOpsMissingFrom(draft, remote));
+        state = remote; syncOperationBase = null; await cacheDataLocally(state);
+        toast(message + ' Değişiklik geri alındı; cihaz taslağı Yedek ve kurtarma bölümünde saklandı.', () => { openRecovery(); return '#exportBtn'; });
+        return 'rejected';
+    }
+    async function syncOnce() {
+        const intent = clone(state), company = currentCompanyId;
+        let base = serverBase && serverBase._meta?.serverRevision === intent._meta?.serverRevision ? clone(serverBase) : null;
+        let isolated = false, details = [];
+        for (let attempt = 0; attempt < 3; attempt++) {
+            // Yeni bir kayıt, onaylı sürümle doğrudan gönderilir (sunucu sürüm kontrolü yapar). Daha önce
+            // gönderilemeyen bir taslak ise önce sunucudaki güncel kaydı okur.
+            const fastWrite = attempt === 0 && base && syncFailures === 0 && !window.TurizmStateSync.sameData(intent, base);
+            const raw = fastWrite ? base : await fetchRemoteData({ admin: true });
+            if (company !== currentCompanyId) return 'saved';
+            if (!raw) return 'offline';
+            const latest = mergeDefaults(raw);
+            let candidate = clone(intent);
+            if (window.TurizmStateSync.sameData(intent, latest) || (base && !isolated && window.TurizmStateSync.sameData(intent, base))) return adoptServer(intent, latest);
+            if (intent._meta?.serverRevision !== latest._meta?.serverRevision) {
+                if (!base) base = await fetchSaveBaseline(company, intent._meta?.serverRevision);
+                if (company !== currentCompanyId) return 'saved';
+                if (!base && syncOperationBase) {
+                    // Yalnız onaylanan işlem yeniden uygulanır; izlenmeyen eski taslak sunucudaki başka kayıtları ezemez.
+                    base = clone(syncOperationBase); isolated = true;
+                    await idbSet(companyCacheKey() + ':unbased-draft', { company, state: intent, createdAt: new Date().toISOString() });
+                }
+                if (!base) return adoptUnbased(intent, latest);
+                // Bir günden eski bekleyen taslakta aynı alan çakışırsa sunucudaki daha yeni değer kalır.
+                const stale = Date.now() - Number(intent._meta?.pendingSince || Date.now()) > STALE_DRAFT_MS;
+                const merged = window.TurizmStateSync.merge(base, intent, latest, { resolve: stale ? 'remote' : 'local' });
+                details = merged.details || [];
+                candidate = merged.state;
+            }
+            candidate._meta = { ...latest._meta, updatedAt: Math.max(Date.now(), Number(latest._meta?.updatedAt || 0) + 1), pendingSync: false };
+            delete candidate._meta.pendingSince;
+            const payload = statePayloadForSave(candidate);
+            let response, saved;
+            try {
+                response = await fetch('/api/data?company=' + encodeURIComponent(company), { method: 'POST', headers: authorizedHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) });
+                saved = await response.json();
+            } catch (_) { return 'offline'; }
+            if (response.status === 409 && attempt < 2) continue;
+            if (response.status === 409 || response.status >= 500) return 'offline';
+            if (!response.ok) return rejectDraft(saved.error || 'Sunucu bu değişikliği kabul etmedi.');
+            if (company !== currentCompanyId) return 'saved';
+            if (!saved.revision) return 'offline';
+            payload._meta.serverRevision = saved.revision;
+            syncOperationBase = null;
+            if (details.length) await noteSyncConflicts(details);
+            return adoptServer(intent, mergeDefaults(saved.state || payload));
+        }
+        return 'offline';
+    }
+    // Aynı alanda iki cihazın değişikliği birleştiğinde kullanıcıya söylenir; ezilen değerler bu cihazda
+    // son 200 kayıtlık bir listede tutulur (sunucu her kayıttan önce ayrıca kurtarma kopyası alır).
+    async function noteSyncConflicts(details) {
+        const key = companyCacheKey() + ':sync-conflicts', previous = (await idbGet(key)) || [];
+        await idbSet(key, [...previous, ...details.map(item => ({ ...item, at: new Date().toISOString() }))].slice(-200));
+        const kept = details.filter(item => item.kept === 'existing').length;
+        toast(kept
+            ? 'Başka bir cihazda değiştirilen kayıt silinmedi; değişiklikler birleştirildi.'
+            : 'Aynı kayıt başka bir cihazda da değiştirilmişti. Değişiklikler birleştirildi; aynı alanda son kaydedilen geçerli.');
+    }
+    async function persistData(options = {}) { return saveLegacyData(options); }
 
     async function saveLegacyData(options = {}) {
         if (state && state.settings) {
@@ -4246,10 +4353,10 @@
     }
 
     async function latestAccountingContext(listId, passengerId) {
+        // Bekleyen değişiklikler önce gönderilir; internet yoksa ödeme bu cihazdaki kayıt üzerinden alınır.
+        if (state?._meta?.pendingSync) { await requestSync(); if (state?._meta?.pendingSync) return getPassengerContext(listId, passengerId); }
         const remote = await fetchRemoteData({ admin: true });
         if (remote) {
-            // Gönderilememiş makbuzlar sunucu kaydıyla ezilmeden önce kuyruğa alınır ve geri eklenir.
-            if (state?._meta?.pendingSync) await queuePaymentOps(paymentOpsMissingFrom(state, mergeDefaults(remote)));
             state = mergeDefaults(remote);
             await rememberServerBase(state);
             await reapplyPaymentOutbox();
@@ -4398,20 +4505,10 @@
 
     async function refreshAdminFromServer() {
         if (workspaceUI && !workspaceUI.canLeave()) return;
-        // Gönderilemeyen bir cihaz taslağı varken bu cihaz güncel kaydı göremez. Kullanıcı isterse taslak
-        // bu cihazda yedek olarak saklanır (Yedek ve kurtarmadan indirilebilir) ve sunucudaki kayıt açılır.
+        // Bu cihazda bekleyen değişiklikler önce gönderilir (sunucudakilerle birleştirilir), sonra güncel kayıt açılır.
         if (IS_APP_MODE && state?._meta?.pendingSync) {
-            if (!await askAppConfirmation('Bu cihazda sunucuya gönderilemeyen bir taslak var; bu yüzden diğer bilgisayarlardaki son kayıtlar burada görünmüyor. Taslak bu cihazda yedeklenip güncel kayıt açılsın mı? (Taslak, Yedek ve kurtarma bölümünden indirilebilir.)')) return;
-            const company = currentCompanyId, draft = clone(state);
-            const remote = await fetchRemoteData({ admin: true });
-            if (!remote || company !== currentCompanyId) { toast('Merkezi veriye ulaşılamadı. Taslak bu cihazda korunuyor.'); return; }
-            await idbSet(companyCacheKey() + ':unbased-draft', { company, state: draft, createdAt: new Date().toISOString() });
-            await queuePaymentOps(paymentOpsMissingFrom(draft, mergeDefaults(remote)));
-            state = mergeDefaults(remote); await rememberServerBase(state); await reapplyPaymentOutbox(); await cacheDataLocally(state);
-            busWorkspace?.reset(); renderAdmin(); renderAccounting(accountingSearchQuery); workspaceUI?.checkpoint();
-            toast('Güncel kayıt açıldı. Bu cihazdaki eski taslak yedek olarak saklandı.');
-            void flushPaymentOutbox();
-            return;
+            await requestSync();
+            if (state?._meta?.pendingSync) { toast('Sunucuya ulaşılamadı. Değişiklikleriniz bu cihazda kayıtlı; bağlantı gelince kendiliğinden gönderilecek.'); return; }
         }
         const loaded = await loadAuthenticatedAdminData();
         if (!loaded) { toast('Merkezi veriye ulaşılamadı. İnternet bağlantısını kontrol et.'); return; }
@@ -4836,6 +4933,10 @@
         cities.innerHTML=TURKEY_PROVINCES.map(city=>`<option value="${escapeHtml(city)}"></option>`).join('')+'<option value="İstanbul, Konya"></option>';
         $('tourDepartureCities').after(cities);
         window.addEventListener('focus',refreshIdleAdminData);
+    // Bağlantı gelince, pencereye dönülünce ya da durum kutusuna dokununca bekleyen kayıtlar gönderilir.
+    window.addEventListener('online',()=>{if(IS_APP_MODE&&state?._meta?.pendingSync)void requestSync();});
+    window.addEventListener('focus',()=>{if(IS_APP_MODE&&adminLoggedIn&&state?._meta?.pendingSync)void requestSync();});
+    document.getElementById('dataSaveStatus')?.addEventListener('click',()=>{if(state?._meta?.pendingSync)void requestSync();});
         document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshIdleAdminData();});
         setInterval(refreshIdleAdminData,30000);
         window.installDocumentReader?.({

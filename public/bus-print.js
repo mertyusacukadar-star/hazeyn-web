@@ -21,11 +21,12 @@ function buildPrintHtml({model,buses,plan,showRows=true,showLogos=true,showSeatN
    const header=Math.max(20,(logos.length?24:12)+(showCompany&&model.companyName?4:0))+(bus.companyRule?5:0),gap=1.2;
    const rowH=Math.max(5,Math.min(15,(PAGE_H-header-9-7-6-gap*rowCount)/rowCount));
    const font=Math.min(3.4,rowH*(showSeatNumbers?0.24:0.3));
-   // Koltukta yalnız yolcunun adı yazar; boş ve görevli koltuklar boş kutu olarak kalır.
+   // Koltukta yalnız yolcunun adı yazar; boş koltuk boş kutu, boş görevli yeri "Görevli" olarak kalır.
    const seat=n=>{
      if(!n)return '<div></div>';
      const person=people.get(bus.assignments[n]);
-     return `<div class="seat${person?'':' empty'}">${showSeatNumbers?`<b>${esc(P.seatLabel(bus,n))}</b>`:''}<span>${esc(person?.name||'')}</span></div>`;
+     const staff=!person&&P.isStaff(bus,n);
+     return `<div class="seat${person?'':staff?' staff':' empty'}">${showSeatNumbers?`<b>${esc(P.seatLabel(bus,n))}</b>`:''}<span>${esc(person?.name||(staff?'Görevli':''))}</span></div>`;
    };
    // Art arda gelen kapı sıraları tek kutu olur: ilk sıra kutuyu tüm sıraların boyunda çizer, diğerleri boş kalır.
    const doorSpan=layout.rows.map((r,i,rows)=>{if(!r.door)return 0;const prev=rows[i-1];if(prev?.door&&prev.doorSide===r.doorSide)return 0;let span=1;while(rows[i+span]?.door&&rows[i+span].doorSide===r.doorSide)span++;return span;});
@@ -52,7 +53,7 @@ function buildPrintHtml({model,buses,plan,showRows=true,showLogos=true,showSeatN
  .front{display:flex;justify-content:space-between;align-items:center;height:9mm;background:#eff4f0;padding:0 4mm;border:1px solid #899e91;border-radius:9mm 9mm 0 0;font-size:8.5pt}.captain{padding:1mm 4mm;border:1px solid #899e91;border-radius:4mm;background:white}
  .cabin{border-left:1px solid #899e91;border-right:1px solid #899e91;padding:2mm 3mm;background:#fff}
  .row{display:grid;grid-template-columns:minmax(0,1fr) 10mm minmax(0,1fr);grid-template-rows:var(--row-h);gap:1.2mm;margin-bottom:1.2mm;height:var(--row-h)}.side{display:grid;grid-template-rows:var(--row-h);gap:1.2mm;min-width:0;height:var(--row-h)}.side>.door{align-self:start}.aisle{background:#eff4f0}
- .seat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.3mm;height:100%;min-width:0;overflow:hidden;border:1px solid #93a99b;border-radius:1.6mm;padding:.5mm .8mm;text-align:center;background:#fafcf9}.seat.empty{background:#fff;border-style:dashed;border-color:#c3d0c7}
+ .seat{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.3mm;height:100%;min-width:0;overflow:hidden;border:1px solid #93a99b;border-radius:1.6mm;padding:.5mm .8mm;text-align:center;background:#fafcf9}.seat.empty{background:#fff;border-style:dashed;border-color:#c3d0c7}.seat.staff{background:#f4f1e8;border-color:#c9bd97}.seat.staff span{font-weight:600;color:#7a6a3c}
  .seat b{font-size:calc(var(--name) * .8);line-height:1;color:#4f695b}.seat span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--name);font-weight:700;line-height:1.12;overflow-wrap:anywhere}
  .row-label{font-size:7.5pt;font-weight:700;line-height:1.2;color:#244b3b;text-align:center;align-self:center;overflow-wrap:normal}
  .door{grid-column:1/-1;position:relative;z-index:1;height:100%;border:1px dashed #b7a783;border-radius:1.6mm;display:grid;place-items:center;font-size:9pt;font-weight:700;letter-spacing:.08em;background:#fcf9f1}.door-cont{grid-column:1/-1}

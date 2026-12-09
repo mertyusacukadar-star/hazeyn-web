@@ -75,7 +75,7 @@ assert.equal(P.seats(withBackRows).rows.flatMap(r=>r.values).filter(Boolean).len
 const {buildPrintHtml}=require('../public/bus-print');
 const print=buildPrintHtml({model:{people:[...people,{id:'safe',name:'<script> & test'}],companyName:'QA',tourTitle:'Test turu'},buses:[{...numbered,assignments:{1:'safe'}},P.makeBus('second','Otobüs 2')]});
 assert(print.includes('&lt;script&gt; &amp; test'));assert(!print.includes('<script> & test'));
-assert(!print.includes('<b>101</b>'));assert(!print.includes('Görevli'));assert(!print.includes('Boş<'));assert(print.includes('KAPTAN'));assert(print.includes('Otobüs 2'));
+assert(!print.includes('<b>101</b>'));assert(print.includes('<span>Görevli</span>'));assert(!print.includes('Boş<'));assert(print.includes('KAPTAN'));assert(print.includes('Otobüs 2'));
 assert.equal((print.match(/class="seat[ "]/g)||[]).length,98);
 // Her otobüs tek sayfa; koltuk no ve logolar isteğe bağlı.
 assert.equal((print.match(/class="sheet"/g)||[]).length,2);assert(!print.includes('sonraki sayfada'));
