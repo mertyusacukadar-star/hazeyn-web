@@ -74,9 +74,14 @@ assert.equal(P.seats(withBackRows).rows.slice(8).filter(r=>r.right.some(Boolean)
 assert.equal(P.seats(withBackRows).rows.flatMap(r=>r.values).filter(Boolean).length+5,49);
 const {buildPrintHtml}=require('../public/bus-print');
 const print=buildPrintHtml({model:{people:[...people,{id:'safe',name:'<script> & test'}],companyName:'QA',tourTitle:'Test turu'},buses:[{...numbered,assignments:{1:'safe'}},P.makeBus('second','Otobüs 2')]});
-assert(print.includes('&lt;script&gt; &amp; test'));assert(!print.includes('<script>'));
-assert(print.includes('<b>101</b>'));assert(print.includes('Görevli'));assert(print.includes('KAPTAN'));assert(print.includes('Otobüs 2'));
-assert.equal((print.match(/class="seat"/g)||[]).length,98);
+assert(print.includes('&lt;script&gt; &amp; test'));assert(!print.includes('<script> & test'));
+assert(!print.includes('<b>101</b>'));assert(!print.includes('Görevli'));assert(!print.includes('Boş<'));assert(print.includes('KAPTAN'));assert(print.includes('Otobüs 2'));
+assert.equal((print.match(/class="seat[ "]/g)||[]).length,98);
+// Her otobüs tek sayfa; koltuk no ve logolar isteğe bağlı.
+assert.equal((print.match(/class="sheet"/g)||[]).length,2);assert(!print.includes('sonraki sayfada'));
+const numbered2=buildPrintHtml({model:{people,companyName:'QA',tourTitle:'T',logos:[{url:'/assets/logo.png',name:'Logo'}]},buses:[{...numbered,assignments:{1:'safe'}}],showSeatNumbers:true});assert(numbered2.includes('<b>101</b>'));assert(numbered2.includes('<img'));
+assert(!buildPrintHtml({model:{people,companyName:'QA',tourTitle:'T',logos:[{url:'/assets/logo.png',name:'Logo'}]},buses:[numbered],showLogos:false}).includes('<img'));
+const big=P.makeBus('big','Büyük');assert.equal((buildPrintHtml({model:{people:[]},buses:[{...big,capacity:79}]}).match(/class="sheet"/g)||[]).length,1);
 const {isoDate}=require('../public/passenger-fields');
 assert.equal(isoDate('29','2','2024'),'2024-02-29');assert.equal(isoDate('29','2','2025'),'');
 assert.equal(isoDate('31','4','2026'),'');assert.equal(isoDate('','',''),'');assert.equal(isoDate('15','5','1985'),'1985-05-15');
