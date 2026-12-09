@@ -3959,11 +3959,7 @@
         return result;
     }
 
-    async function refreshAfterSharedNusuk() {
-        const remote = await fetchRemoteData({ admin: true });
-        if (!remote) return;
-        state = mergeDefaults(remote); await rememberServerBase(state); await cacheDataLocally(state);
-    }
+    async function refreshAfterSharedNusuk() { await openFreshServerState(); }
 
     async function uploadNusukFile({ blob, company, ...meta }) {
         const info = await nusukFileRequest('nusuk-upload', meta, company || currentCompanyId);
@@ -3978,8 +3974,7 @@
     // Nusuk değişiklikleri güncel kayıt üzerine uygulanır (muhasebe ile aynı akış).
     async function saveNusukChanges(changes) {
         if (!requirePermission('manageNusuk')) return false;
-        const remote = await fetchRemoteData({ admin: true });
-        if (remote) { state = mergeDefaults(remote); await rememberServerBase(state); await cacheDataLocally(state); }
+        await openFreshServerState();
         let missing = 0;
         changes.forEach(change => {
             const context = getPassengerContext(change.listId, change.passengerId);
@@ -4353,16 +4348,21 @@
     }
 
     async function latestAccountingContext(listId, passengerId) {
-        // Bekleyen değişiklikler önce gönderilir; internet yoksa ödeme bu cihazdaki kayıt üzerinden alınır.
-        if (state?._meta?.pendingSync) { await requestSync(); if (state?._meta?.pendingSync) return getPassengerContext(listId, passengerId); }
-        const remote = await fetchRemoteData({ admin: true });
-        if (remote) {
-            state = mergeDefaults(remote);
-            await rememberServerBase(state);
-            await reapplyPaymentOutbox();
-            await cacheDataLocally(state);
-        }
+        await openFreshServerState();
         return getPassengerContext(listId, passengerId);
+    }
+
+    // İşlemden önce güncel sunucu kaydını açar ama bu cihazda bekleyen değişiklikleri asla ezmez:
+    // önce onlar gönderilir (birleştirilir); internet yoksa işlem cihazdaki kayıt üzerinden yapılır.
+    async function openFreshServerState() {
+        if (state?._meta?.pendingSync) { await requestSync(); if (state?._meta?.pendingSync) return false; }
+        const remote = await fetchRemoteData({ admin: true });
+        if (!remote || state?._meta?.pendingSync) return false;
+        state = mergeDefaults(remote);
+        await rememberServerBase(state);
+        await reapplyPaymentOutbox();
+        await cacheDataLocally(state);
+        return true;
     }
 
     async function savePassengerAccountPrice(card) {
