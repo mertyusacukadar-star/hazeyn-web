@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turizm-v25-bus-print';
+const CACHE_NAME = 'turizm-v26-bus-number';
 const APP_SHELL = [
   '/rooming-board.js?v=20261103-rooms2',
   '/rooming-board.css?v=20261106-sync1',
@@ -24,7 +24,7 @@ const APP_SHELL = [
   '/bus-shared-picker.js?v=20261002-mobile3',
   '/passenger-fields.js?v=20261002-mobile3',
   '/passenger-fields.css?v=20261009-save-speed1',
-  '/bus-print.js?v=20261209-print1',
+  '/bus-print.js?v=20261209-print2',
   '/bus-plan.js?v=20261020-guide2',
   '/bus-workspace.js?v=20261209-print1',
   '/bus-workspace.css?v=20261209-print1',
@@ -45,7 +45,7 @@ const APP_SHELL = [
   '/sidebar-nav.js?v=20261020-guide2',
   '/assets/app-icon-hazeyn-64.png',
   '/assets/app-icon-hakikat-64.png',
-  '/app.js?v=20261106-pay1',
+  '/app.js?v=20261209-print2',
   '/vendor/exceljs.min.js?v=4.4.0',
   '/assets/mobile-app-icon-192.png',
   '/assets/mobile-app-icon-512.png',

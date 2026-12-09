@@ -184,6 +184,8 @@
             logos:(record?record.sources.map(s=>s.company):[company]).map(id=>({name:COMPANY_CONFIG[id].name,url:new URL(COMPANY_CONFIG[id].receiptLogo||COMPANY_CONFIG[id].logo,location.href).href})),
             companyName:record?record.sources.map(s=>COMPANY_CONFIG[s.company].name).join(' + '):currentCompany().name,
             tourTitle:record?record.sources.map(s=>window.TurizmBusCompanies.names[s.company]+' / '+s.title+(s.date?' ('+s.date+')':'')).join(' + '):state.tours.find(t=>String(t.id)===tourId)?.title || '',
+            // Çıktı başlığı kısa kalır: yalnız bu turun adı (ortak planda firma, şube ve tarih eklenmez).
+            printTitle:state.tours.find(t=>String(t.id)===tourId)?.title || record?.sources?.[0]?.title || '',
             shared:record,canCombine:context.canCombine!==false,
             canExtend:record && Object.keys(context.catalog).some(c=>!record.sources.some(s=>s.company===c)),
             plan:record?.plan||state.tourBusPlans?.[tourId], people:record?context.people:window.TurizmBusPlan.roster(state.passengerLists,tourId),

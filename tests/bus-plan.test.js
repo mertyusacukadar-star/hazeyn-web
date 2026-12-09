@@ -82,7 +82,15 @@ assert.equal((print.match(/class="sheet"/g)||[]).length,2);assert(!print.include
 const numbered2=buildPrintHtml({model:{people,companyName:'QA',tourTitle:'T',logos:[{url:'/assets/logo.png',name:'Logo'}]},buses:[{...numbered,assignments:{1:'safe'}}],showSeatNumbers:true});assert(numbered2.includes('<b>101</b>'));assert(numbered2.includes('<img'));
 assert(!buildPrintHtml({model:{people,companyName:'QA',tourTitle:'T',logos:[{url:'/assets/logo.png',name:'Logo'}]},buses:[numbered],showLogos:false}).includes('<img'));
 const big=P.makeBus('big','Büyük');assert.equal((buildPrintHtml({model:{people:[]},buses:[{...big,capacity:79}]}).match(/class="sheet"/g)||[]).length,1);
-const {isoDate}=require('../public/passenger-fields');
+// Otobüs numarası planlardaki sırasıyla büyük rozette; başlık kısa, firma satırı isteğe bağlı; art arda kapı sıraları tek kutu.
+{const b1=P.makeBus('x1','Hakikat Turizm / Konya · Otobüs 1'),b2=P.makeBus('x2','Otobüs 2');
+ const model={people:[],companyName:'Hakikat Turizm + Hazeyn Turizm',tourTitle:'Hakikat Turizm / Konya / 14 Aralık (2026-12-14) + Hazeyn / İstanbul / 10 Aralık (2026-12-10)',printTitle:'14 Aralık 20 gün'};
+ const one=buildPrintHtml({model,plan:{buses:[b1,b2]},buses:[b2]});
+ assert(one.includes('<span>OTOBÜS</span><b>2</b>'));assert(one.includes('<h1>14 Aralık 20 gün</h1>'));assert(!one.includes('2026-12-10'));assert(one.includes('Hakikat Turizm + Hazeyn Turizm'));
+ const first=buildPrintHtml({model,plan:{buses:[b1,b2]},buses:[b1],showCompany:false});
+ assert(first.includes('<b>1</b>'));assert(first.includes('<h2>Hakikat Turizm / Konya</h2>'));assert(!first.includes('Hakikat Turizm + Hazeyn Turizm'));
+ const doors=(first.match(/class="door"/g)||[]).length,rows=P.numberedRows(b1).filter(r=>r.door).length;
+ assert(rows>1&&doors===1,'iki sıralık kapı tek kutu olmalı');assert(first.includes('var(--row-h) * '+rows));}const {isoDate}=require('../public/passenger-fields');
 assert.equal(isoDate('29','2','2024'),'2024-02-29');assert.equal(isoDate('29','2','2025'),'');
 assert.equal(isoDate('31','4','2026'),'');assert.equal(isoDate('','',''),'');assert.equal(isoDate('15','5','1985'),'1985-05-15');
 console.log('bus staff override, custom geometry, numbering, print escaping and explicit date validation passed');
