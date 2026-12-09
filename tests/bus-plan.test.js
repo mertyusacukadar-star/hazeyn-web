@@ -88,7 +88,7 @@ const big=P.makeBus('big','Büyük');assert.equal((buildPrintHtml({model:{people
  const one=buildPrintHtml({model,plan:{buses:[b1,b2]},buses:[b2]});
  assert(one.includes('<span>OTOBÜS</span><b>2</b>'));assert(one.includes('<h1>14 Aralık 20 gün</h1>'));assert(!one.includes('2026-12-10'));assert(one.includes('Hakikat Turizm + Hazeyn Turizm'));
  const first=buildPrintHtml({model,plan:{buses:[b1,b2]},buses:[b1],showCompany:false});
- assert(first.includes('<b>1</b>'));assert(first.includes('<h2>Hakikat Turizm / Konya</h2>'));assert(!first.includes('Hakikat Turizm + Hazeyn Turizm'));
+ assert(first.includes('<b>1</b>'));assert(!first.includes('<h2>'),'Firma/şube satırı çıktıda yok');assert(!first.includes('Hakikat Turizm / Konya'));{const g=buildPrintHtml({model,plan:{buses:[{...b1,guide:'Ali Hoca',companyRule:{mode:'split',left:'hakikat',right:'hazeyn'}}]},buses:[{...b1,guide:'Ali Hoca',companyRule:{mode:'split',left:'hakikat',right:'hazeyn'}}]});assert(g.includes('<h2>Hoca: Ali Hoca</h2>'));assert(!g.includes('· Sol'));assert(!g.includes('· Sağ'));}assert(!first.includes('Hakikat Turizm + Hazeyn Turizm'));
  const doors=(first.match(/class="door"/g)||[]).length,rows=P.numberedRows(b1).filter(r=>r.door).length;
  assert(rows>1&&doors===1,'iki sıralık kapı tek kutu olmalı');assert(first.includes('var(--row-h) * '+rows));}const {isoDate}=require('../public/passenger-fields');
 assert.equal(isoDate('29','2','2024'),'2024-02-29');assert.equal(isoDate('29','2','2025'),'');

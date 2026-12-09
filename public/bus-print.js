@@ -1,7 +1,6 @@
 (function(root){
 'use strict';
 const P=typeof module!=='undefined'&&module.exports?require('./bus-plan'):root.TurizmBusPlan;
-const C=typeof module!=='undefined'&&module.exports?require('./bus-companies'):root.TurizmBusCompanies;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Her otobüs tek A4 sayfasıdır: yazdırılabilir alan 194 × 281 mm (8 mm kenar boşluğu). Koltuk yüksekliği
 // sıra sayısından hesaplanır; yine de taşarsa sayfa yüklenince içerik sayfaya sığacak kadar küçültülür.
@@ -14,11 +13,9 @@ function buildPrintHtml({model,buses,plan,showRows=true,showLogos=true,showSeatN
  const pages=buses.map((bus,index)=>{
    // Otobüs numarası planlardaki sırasıdır; tek otobüs yazdırılırken de doğru numara görünür.
    const number=(plan?.buses||[]).findIndex(item=>item.id===bus.id)+1||index+1;
-   // "Hakikat Turizm / Konya · Otobüs 1" gibi adlarda numara rozette olduğundan yalnız ek bilgi kalır.
-   const extra=String(bus.name||'').replace(/\s*[·\-–]?\s*otob[üu]s\s*\d+\s*$/i,'').replace(/^otob[üu]s\s*\d+\s*[·\-–]?\s*/i,'').trim();
    const layout={...P.seats(bus),rows:P.numberedRows(bus)};
    const rearRows=layout.rear.length?1:0,rowCount=Math.max(1,layout.rows.length+rearRows);
-   const header=Math.max(20,(logos.length?24:12)+(showCompany&&model.companyName?4:0))+(bus.companyRule?5:0),gap=1.2;
+   const header=Math.max(20,(logos.length?24:12)+(showCompany&&model.companyName?4:0)),gap=1.2;
    const rowH=Math.max(5,Math.min(15,(PAGE_H-header-9-7-6-gap*rowCount)/rowCount));
    const font=Math.min(3.4,rowH*(showSeatNumbers?0.24:0.3));
    // Koltukta yalnız yolcunun adı yazar; boş koltuk boş kutu, boş görevli yeri "Görevli" olarak kalır.
@@ -37,10 +34,9 @@ function buildPrintHtml({model,buses,plan,showRows=true,showLogos=true,showSeatN
      const content=r.door&&r.doorSide===which?(doorSpan[i]?`<div class="door" style="height:calc(var(--row-h) * ${doorSpan[i]} + ${(1.2*(doorSpan[i]-1)).toFixed(1)}mm)">ORTA KAPI</div>`:'<div class="door-cont"></div>'):(which==='left'?label:'')+r[which].map(seat).join('')+(which==='right'?label:'');
      return '<div class="side" style="grid-template-columns:'+(hasRow&&which==='left'?'12mm ':'')+'repeat('+count+',minmax(0,1fr))'+(hasRow&&which==='right'?' 12mm':'')+'">'+content+'</div>';
    };
-   const sides=bus.companyRule?`<p class="company-sides"><span>${esc(C.names[bus.companyRule.mode==='split'?bus.companyRule.left:bus.companyRule.mode]||'Serbest')} · Sol</span><span>${esc(C.names[bus.companyRule.mode==='split'?C.rightCompany(bus.companyRule):bus.companyRule.mode]||'Serbest')} · Sağ</span></p>`:'';
    const logoHtml=logos.length?`<div class="print-company-logos">${logos.map(logo=>`<img class="${/(?:^|\/)hakikat-logo(?:-white)?\.png(?:[?#]|$)/.test(logo.url)?'hakikat-art':''}" src="${esc(logo.url)}" alt="${esc(logo.name)}">`).join('')}</div>`:'';
    const rear=rearRows?`<div class="rear" style="grid-template-columns:${showRows?'12mm ':''}repeat(${layout.rear.length},minmax(0,1fr))">${showRows?'<small class="row-label">Arka sıra</small>':''}${layout.rear.map(seat).join('')}</div>`:'';
-   return `<section class="sheet" style="--row-h:${rowH.toFixed(2)}mm;--name:${font.toFixed(2)}mm"><div class="fit"><header><div class="titles">${logoHtml}${showCompany&&model.companyName?`<small>${esc(model.companyName)}</small>`:''}<h1>${esc(title)}</h1>${extra||bus.guide?`<h2>${[extra,bus.guide?'Hoca: '+bus.guide:''].filter(Boolean).map(esc).join(' · ')}</h2>`:''}</div><div class="bus-no"><span>OTOBÜS</span><b>${number}</b><small>${Object.keys(bus.assignments).length} yolcu · ${bus.capacity} koltuk</small></div></header>${sides}<div class="front"><span class="captain">◉ KAPTAN</span><span>ÖN KAPI</span></div><div class="cabin">${layout.rows.map((r,rowIndex)=>`<div class="row">${['left','right'].map((which,i)=>`${i?'<span class="aisle"></span>':''}${printSide(r,which,rowIndex)}`).join('')}</div>`).join('')}${rear}</div><footer>Otobüs ${number}${extra?' · '+esc(extra):''}</footer></div></section>`;
+   return `<section class="sheet" style="--row-h:${rowH.toFixed(2)}mm;--name:${font.toFixed(2)}mm"><div class="fit"><header><div class="titles">${logoHtml}${showCompany&&model.companyName?`<small>${esc(model.companyName)}</small>`:''}<h1>${esc(title)}</h1>${bus.guide?`<h2>Hoca: ${esc(bus.guide)}</h2>`:''}</div><div class="bus-no"><span>OTOBÜS</span><b>${number}</b><small>${Object.keys(bus.assignments).length} yolcu · ${bus.capacity} koltuk</small></div></header><div class="front"><span class="captain">◉ KAPTAN</span><span>ÖN KAPI</span></div><div class="cabin">${layout.rows.map((r,rowIndex)=>`<div class="row">${['left','right'].map((which,i)=>`${i?'<span class="aisle"></span>':''}${printSide(r,which,rowIndex)}`).join('')}</div>`).join('')}${rear}</div><footer>Otobüs ${number}</footer></div></section>`;
  });
  return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} — Otobüs planı</title><style>
  *{box-sizing:border-box}body{margin:0;background:#e9eeeb;color:#172d25;font-family:Arial,sans-serif}
@@ -49,7 +45,7 @@ function buildPrintHtml({model,buses,plan,showRows=true,showLogos=true,showSeatN
  header{display:flex;justify-content:space-between;align-items:center;gap:6mm;border-bottom:1px solid #899e91;padding-bottom:2.5mm;margin-bottom:2.5mm}.titles{min-width:0}header small{font-size:9pt}h1{font-size:14pt;margin:1mm 0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}h2{font-size:10pt;margin:1mm 0 0;font-weight:600;color:#3d5a4d}
  .bus-no{flex-shrink:0;display:grid;justify-items:center;min-width:30mm;padding:1.5mm 4mm;border:2px solid #173f34;border-radius:4mm;background:#eff4f0;text-align:center}.bus-no span{font-size:9pt;font-weight:800;letter-spacing:.12em}.bus-no b{font-size:30pt;line-height:1;color:#173f34}.bus-no small{font-size:7.5pt;white-space:nowrap;color:#4f695b}
  .print-company-logos{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1mm}.print-company-logos img{width:150px;height:44px;object-fit:contain}.print-company-logos img.hakikat-art{object-fit:cover;object-position:center 48%}
- .company-sides{display:flex;justify-content:space-between;font-size:8pt;margin:0 0 1.5mm}
+ 
  .front{display:flex;justify-content:space-between;align-items:center;height:9mm;background:#eff4f0;padding:0 4mm;border:1px solid #899e91;border-radius:9mm 9mm 0 0;font-size:8.5pt}.captain{padding:1mm 4mm;border:1px solid #899e91;border-radius:4mm;background:white}
  .cabin{border-left:1px solid #899e91;border-right:1px solid #899e91;padding:2mm 3mm;background:#fff}
  .row{display:grid;grid-template-columns:minmax(0,1fr) 10mm minmax(0,1fr);grid-template-rows:var(--row-h);gap:1.2mm;margin-bottom:1.2mm;height:var(--row-h)}.side{display:grid;grid-template-rows:var(--row-h);gap:1.2mm;min-width:0;height:var(--row-h)}.side>.door{align-self:start}.aisle{background:#eff4f0}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turizm-v28-sync-guard';
+const CACHE_NAME = 'turizm-v29-print-clean';
 const APP_SHELL = [
   '/rooming-board.js?v=20261103-rooms2',
   '/rooming-board.css?v=20261106-sync1',
@@ -24,7 +24,7 @@ const APP_SHELL = [
   '/bus-shared-picker.js?v=20261002-mobile3',
   '/passenger-fields.js?v=20261002-mobile3',
   '/passenger-fields.css?v=20261009-save-speed1',
-  '/bus-print.js?v=20261209-print3',
+  '/bus-print.js?v=20261209-print4',
   '/bus-plan.js?v=20261020-guide2',
   '/bus-workspace.js?v=20261209-print1',
   '/bus-workspace.css?v=20261209-print1',
