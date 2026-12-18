@@ -176,8 +176,9 @@ function swapRooms(passengers,firstId,secondId){
 // Uçuş ve vize için gereken bilgiler; telefon, not, oda gibi alanlar eksik sayılmaz.
 const importantFields=[['tc','TC No'],['gender','Cinsiyet'],['birthDate','Doğum Tarihi'],['passportNo','Pasaport No'],['passportEnd','Pasaport Bitiş']];
 function missingInfo(p){return importantFields.filter(([key])=>!String(p?.[key]??'').trim()).map(([,label])=>label);}
-function missingInfoList(passengers){return (passengers||[]).map((p,i)=>({name:String(p?.name||'').trim()||(i+1)+'. sıradaki isimsiz yolcu',missing:missingInfo(p)})).filter(x=>x.missing.length);}
-const api={importantFields,missingInfo,missingInfoList,relationships,letters,group,seating,validate,changedSeats,syncPlans,currentSeat,seatOptions,seatMap,guide,guideChoices,guideBusFor,guideText,rooms,roomTypes,roomCapacity,roomLayout,applyRoomLayout,swapRooms,hasPayments,tourCurrency,priceText,relationshipText};
+// complete: hepsi girilmiş, partial: bir kısmı, none: hiçbiri (yalnız adıyla kayıtlı).
+function infoStatus(p){const missing=missingInfo(p);return {level:!missing.length?'complete':missing.length===importantFields.length?'none':'partial',missing};}
+const api={importantFields,missingInfo,infoStatus,relationships,letters,group,seating,validate,changedSeats,syncPlans,currentSeat,seatOptions,seatMap,guide,guideChoices,guideBusFor,guideText,rooms,roomTypes,roomCapacity,roomLayout,applyRoomLayout,swapRooms,hasPayments,tourCurrency,priceText,relationshipText};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.TurizmPassengerRegistration=api;
 })(typeof window==='undefined'?globalThis:window);

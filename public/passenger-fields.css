@@ -19,19 +19,19 @@
   body #passengerEditorCard .form-actions{display:flex;flex-wrap:wrap;gap:8px}
   body #passengerEditorCard .form-actions button{flex:1 1 40%;min-height:44px;padding:10px}
 }
-/* Kayıtlı listede önemli bilgisi eksik yolcular */
-.missing-info-box{margin:0 18px 12px;padding:12px 14px;border:1px solid #e8c9a0;border-radius:14px;background:#fff8ee;color:#5a3a12}
-.missing-info-box summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
-.missing-info-box summary b{color:#a5520d}
-.missing-info-box summary small{color:#8a6a45;font-size:12px}
-.missing-info-box ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
-.missing-info-box li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-top:1px dashed #ecd6b8}
-.missing-info-box li>span{display:flex;flex-wrap:wrap;gap:5px}
-.missing-info-box i{font-style:normal;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:#b2433a1a;color:#b2433a}
-.missing-info-box.complete{border-color:#b9dcc5;background:#f1faf4;color:#1f7a45;font-weight:800;font-size:14px}
-html.accounting-app[data-theme=dark] .missing-info-box{background:#3a2a17;border-color:#6b4d2a;color:#f3dcc0}
-html.accounting-app[data-theme=dark] .missing-info-box summary b{color:#ffc27a}
-html.accounting-app[data-theme=dark] .missing-info-box summary small{color:#d9b98f}
-html.accounting-app[data-theme=dark] .missing-info-box li{border-color:#6b4d2a}
-html.accounting-app[data-theme=dark] .missing-info-box i{background:#ff8f8526;color:#ffb5ae}
-html.accounting-app[data-theme=dark] .missing-info-box.complete{background:#173527;border-color:#2c6146;color:#9be3b6}
+/* Yolcu kayıt ekranı: Nusuk Takip'teki gibi bilgi durumu düğmeleri */
+.info-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 12px}
+.info-stats[hidden]{display:none}
+.info-stats>button{--c:#2a7f8c;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:10px 14px;border:1px solid var(--line,#dce5e0);border-left:4px solid var(--c);border-radius:12px;background:var(--soft,#f6f8f7);color:var(--ink,#203337);font:inherit;font-size:13px;font-weight:750;text-align:left;cursor:pointer}
+.info-stats b{font-size:20px;color:var(--c)}
+.info-stats .active{background:color-mix(in srgb,var(--c) 12%,var(--paper,#fff));box-shadow:0 0 0 1px var(--c) inset}
+.info-stats .info-complete{--c:#1f7a45}.info-stats .info-partial{--c:#b07400}.info-stats .info-none{--c:#b2433a}
+.info-stats small{grid-column:1/-1;color:var(--muted,#66757a);font-size:12px}
+.info-badge{display:inline-block;margin-top:5px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;line-height:1.4;background:#1f7a451f;color:#1f7a45}
+.info-badge[data-level=partial]{background:#b074001f;color:#9a6600}
+.info-badge[data-level=none]{background:#b2433a1f;color:#b2433a}
+#passengerTable tr.info-filter-hidden{display:none!important}
+@media (max-width:760px){.info-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html.accounting-app[data-theme=dark] .info-badge{background:#9be3b626;color:#9be3b6}
+html.accounting-app[data-theme=dark] .info-badge[data-level=partial]{background:#ffc27a26;color:#ffc27a}
+html.accounting-app[data-theme=dark] .info-badge[data-level=none]{background:#ff8f8526;color:#ffb5ae}

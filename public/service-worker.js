@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turizm-v31-missing-info';
+const CACHE_NAME = 'turizm-v32-info-status';
 const APP_SHELL = [
   '/rooming-board.js?v=20261103-rooms2',
   '/rooming-board.css?v=20261106-sync1',
@@ -6,7 +6,7 @@ const APP_SHELL = [
   '/nusuk-tracking.css?v=20261101-nusuk4',
   '/payment-status.js?v=20261031-pay2',
   '/payment-status.css?v=20261031-pay2',
-  '/passenger-registration.js?v=20261218-missing1',
+  '/passenger-registration.js?v=20261218-info1',
   '/receipt-preview.js?v=20261002-mobile3',
   '/tour-picker.js?v=20261002-mobile3',
   '/state-sync.js?v=20261209-sync1',
@@ -22,8 +22,8 @@ const APP_SHELL = [
   '/company-config.js?v=20261020-icons1',
   '/bus-companies.js?v=20261002-mobile3',
   '/bus-shared-picker.js?v=20261002-mobile3',
-  '/passenger-fields.js?v=20261002-mobile3',
-  '/passenger-fields.css?v=20261218-missing1',
+  '/passenger-fields.js?v=20261218-info1',
+  '/passenger-fields.css?v=20261218-info1',
   '/bus-print.js?v=20261209-print4',
   '/bus-plan.js?v=20261020-guide2',
   '/bus-workspace.js?v=20261209-print1',
@@ -45,7 +45,7 @@ const APP_SHELL = [
   '/sidebar-nav.js?v=20261020-guide2',
   '/assets/app-icon-hazeyn-64.png',
   '/assets/app-icon-hakikat-64.png',
-  '/app.js?v=20261218-missing1',
+  '/app.js?v=20261218-info1',
   '/vendor/exceljs.min.js?v=4.4.0',
   '/assets/mobile-app-icon-192.png',
   '/assets/mobile-app-icon-512.png',

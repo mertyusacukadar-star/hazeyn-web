@@ -49,4 +49,41 @@ for(const id of ['listOriginAirport','listDestinationAirport']){
   };
 }
 new MutationObserver(enhanceDates).observe(editor,{childList:true,subtree:true});mobile.addEventListener('change',enhanceDates);enhanceDates();
+// Nusuk Takip'teki gibi: bilgisi tam / yarım / hiç girilmemiş yolcu sayıları; düğmeye basınca o yolcular süzülür.
+// Yalnız ekranda gösterir, kaydedilen bilgiye dokunmaz.
+const R=root.TurizmPassengerRegistration,tbody=document.querySelector('#passengerTable tbody');
+if(R&&tbody){
+  const bar=document.createElement('div');bar.className='info-stats';bar.setAttribute('role','group');bar.setAttribute('aria-label','Yolcu bilgi durumu');bar.hidden=true;
+  (editor.querySelector('.table-wrap')||tbody.closest('table')).before(bar);
+  let filter='all',queued=false,refilter=false;
+  const val=(tr,s)=>tr.querySelector(s)?.value||'';
+  const read=tr=>({name:val(tr,'.p-name').trim(),tc:val(tr,'.p-tc'),gender:val(tr,'.p-gender'),birthDate:val(tr,'.p-birth'),passportNo:val(tr,'.p-passport'),passportEnd:val(tr,'.p-pass-end')});
+  const labels={all:'Toplam yolcu',complete:'Bilgileri tam',partial:'Yarım',none:'Bilgi yok'};
+  function draw(){
+    queued=false;const counts={complete:0,partial:0,none:0};
+    if(!tbody.rows.length)filter='all';
+    for(const tr of tbody.rows){
+      const p=read(tr),st=R.infoStatus(p),blank=!p.name&&st.level==='none',cell=tr.cells[0];
+      let badge=cell?.querySelector('.info-badge');
+      tr.dataset.infoStatus=blank?'':st.level;
+      if(blank)badge?.remove();
+      else{
+        counts[st.level]++;
+        if(!badge&&cell){badge=document.createElement('span');badge.className='info-badge';cell.append(badge);}
+        if(badge){badge.dataset.level=st.level;badge.textContent=st.level==='complete'?'Bilgileri tam':st.level==='none'?'Bilgi girilmemiş':'Eksik: '+st.missing.join(', ');}
+      }
+      // Yazarken satır gözden kaybolmasın: süzme yalnız düğmeye basınca ve satır eklenince yenilenir. Boş yeni satır hep görünür.
+      if(refilter)tr.classList.toggle('info-filter-hidden',!blank&&filter!=='all'&&st.level!==filter);
+    }
+    refilter=false;
+    const total=counts.complete+counts.partial+counts.none;
+    bar.hidden=!total;
+    bar.innerHTML=Object.entries(labels).map(([key,label])=>`<button type="button" data-info-filter="${key}" class="info-${key}${filter===key?' active':''}" aria-pressed="${filter===key}"><span>${label}</span><b>${key==='all'?total:counts[key]}</b></button>`).join('')+'<small>TC, cinsiyet, doğum tarihi, pasaport no ve pasaport bitiş tarihine bakılır.</small>';
+  }
+  function schedule(again){refilter=refilter||again;if(!queued){queued=true;requestAnimationFrame(draw);}}
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-info-filter]');if(!b)return;filter=filter===b.dataset.infoFilter?'all':b.dataset.infoFilter;schedule(true);});
+  tbody.addEventListener('input',()=>schedule(false));tbody.addEventListener('change',()=>schedule(false));
+  new MutationObserver(()=>schedule(true)).observe(tbody,{childList:true});
+  schedule(true);
+}
 })(typeof window==='undefined'?globalThis:window);
