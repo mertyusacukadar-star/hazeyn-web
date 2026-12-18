@@ -2,8 +2,8 @@
     'use strict';
     const LEGACY = '__unassigned__';
     const labels = { active: 'Aktif', completed: 'Tamamlandı', draft: 'Taslak' };
-    const tabs = { overview: 'Tur özeti', passengers: 'Yolcular & odalar', accounting: 'Tahsilatlar', costs: 'Giderler & kâr', buses: 'Otobüs düzeni', nusuk: 'Nusuk & vize' };
-    const permission = { overview: null, passengers: 'viewPassengers', accounting: 'viewAccounting', costs: 'viewCosts', buses: 'viewPassengers', nusuk: 'viewPassengers' };
+    const tabs = { overview: 'Tur özeti', passengers: 'Yolcular & odalar', accounting: 'Tahsilatlar', costs: 'Giderler & kâr', buses: 'Otobüs düzeni', passports: 'Pasaportlar', nusuk: 'Nusuk & vize' };
+    const permission = { overview: null, passengers: 'viewPassengers', accounting: 'viewAccounting', costs: 'viewCosts', buses: 'viewPassengers', passports: 'viewPassengers', nusuk: 'viewPassengers' };
     // Nusuk randevusu yalnız Umre/Hac programlarında anlamlıdır.
     const tabFits = (card, key) => key !== 'nusuk' || ['umre', 'hac'].includes(card.type);
     const normalize = value => String(value || '').toLocaleLowerCase('tr-TR').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -27,7 +27,7 @@
     }
     function routeFor(id, tab = 'overview') { return `#work/tour/${encodeURIComponent(id)}/${Object.hasOwn(tabs, tab) ? tab : 'overview'}`; }
     function parseRoute(hash) {
-        const match = /^#work\/tour\/([^/]+)\/(overview|passengers|accounting|costs|buses|nusuk)$/.exec(hash || '');
+        const match = /^#work\/tour\/([^/]+)\/(overview|passengers|accounting|costs|buses|passports|nusuk)$/.exec(hash || '');
         if (!match) return null;
         try { return { id: decodeURIComponent(match[1]), tab: match[2] }; } catch (_) { return null; }
     }
@@ -87,6 +87,7 @@
             // Otobüs ve Nusuk panelleri kendi kaydedilmemiş değişikliklerini izler;
             // filtre ve yeniden çizim burada değişiklik sayılmamalı.
             if (panelId === 'tab-buses' || panelId === 'tab-nusuk') return '';
+            if (panelId === 'tab-passports') return ''; // Pasaport listesi salt okunur; arama değişiklik sayılmaz.
             const panel = $(({ 'tab-passengers': 'passengerEditorCard', 'tab-tours': 'tourForm', 'tab-costs': 'tourCostForm', 'tab-accounting': 'accountingSearchResults' })[panelId] || panelId);
             if (!panel) return '';
             const inputs = [...panel.querySelectorAll('input,textarea,select')];
@@ -129,7 +130,7 @@
             if (!card) return;
             const allowedTabs=Object.entries(tabs).filter(([key])=> (!permission[key] || currentModel.permissions[permission[key]]) && !(card.legacy&&['costs','buses','nusuk'].includes(key)) && tabFits(card,key));
             header.innerHTML=`<button type="button" class="workspace-back" data-workspace-back>← Tüm turlar</button><div class="workspace-tour-heading"><div><span class="workspace-kicker">TUR ÇALIŞMA ALANI</span><h2>${escape(card.title)}</h2><p>${escape(dateLabel(card.departureDate))} · ${card.passengerCount} yolcu · ${escape(currentModel.companyName)}</p></div><span class="workspace-tour-status" data-status="${escape(card.status)}">${escape(labels[card.status])}</span></div><nav class="workspace-tour-tabs" aria-label="Seçili tur bölümleri">${allowedTabs.map(([key,label])=>`<button type="button" data-workspace-tab="${key}" class="${view===key?'active':''}" aria-current="${view===key?'page':'false'}">${label}</button>`).join('')}</nav>`;
-            detail.innerHTML=`<div class="workspace-heading"><div><h3>Bu turda ne yapmak istersiniz?</h3><p>Her bölüm yalnızca seçtiğiniz tura ait kayıtları gösterir.</p></div>${!card.legacy&&currentModel.permissions.manageTours?'<button type="button" class="btn btn-outline dark" data-workspace-edit>Tur bilgilerini düzenle</button>':''}</div><div class="workspace-tour-grid">${allowedTabs.filter(([key])=>key!=='overview').map(([key,label])=>`<article class="workspace-tour-card"><span class="workspace-kicker">${escape(({passengers:'YOLCU YÖNETİMİ',accounting:'ÖDEME TAKİBİ',costs:'MALİYET KONTROLÜ',buses:'YOLCULUK PLANI',nusuk:'RAVZA RANDEVUSU'})[key])}</span><h3>${label}</h3><p>${escape(({passengers:`${card.passengerCount} yolcu, ${card.listCount} liste. Kayıtlar, odalar ve pasaport bilgileri.`,accounting:'Tahsilat alın, kalan bakiyeleri ve makbuzları görüntüleyin.',costs:'Otel, uçuş ve diğer giderleri takip edin; turun net kârını görün.',buses:'Otobüsleri ve koltukları düzenleyin; yolcuları birlikte yerleştirin.',nusuk:'Nusuk randevu tarihi ve saati, vize numarası ve vesikalık; 5 yaş ve altı çocuklar ayrı.'})[key])}</p><button type="button" class="workspace-tour-open" data-workspace-tab="${key}">Bölümü aç ${icon('arrow')}</button></article>`).join('')}</div>`;
+            detail.innerHTML=`<div class="workspace-heading"><div><h3>Bu turda ne yapmak istersiniz?</h3><p>Her bölüm yalnızca seçtiğiniz tura ait kayıtları gösterir.</p></div>${!card.legacy&&currentModel.permissions.manageTours?'<button type="button" class="btn btn-outline dark" data-workspace-edit>Tur bilgilerini düzenle</button>':''}</div><div class="workspace-tour-grid">${allowedTabs.filter(([key])=>key!=='overview').map(([key,label])=>`<article class="workspace-tour-card"><span class="workspace-kicker">${escape(({passengers:'YOLCU YÖNETİMİ',accounting:'ÖDEME TAKİBİ',costs:'MALİYET KONTROLÜ',buses:'YOLCULUK PLANI',passports:'PASAPORT TAKİBİ',nusuk:'RAVZA RANDEVUSU'})[key])}</span><h3>${label}</h3><p>${escape(({passengers:`${card.passengerCount} yolcu, ${card.listCount} liste. Kayıtlar, odalar ve pasaport bilgileri.`,accounting:'Tahsilat alın, kalan bakiyeleri ve makbuzları görüntüleyin.',costs:'Otel, uçuş ve diğer giderleri takip edin; turun net kârını görün.',buses:'Otobüsleri ve koltukları düzenleyin; yolcuları birlikte yerleştirin.',passports:'Kimin pasaport bilgisi girilmiş, kiminki eksik; 6 ay kuralını karşılamayanlar.',nusuk:'Nusuk randevu tarihi ve saati, vize numarası ve vesikalık; 5 yaş ve altı çocuklar ayrı.'})[key])}</p><button type="button" class="workspace-tour-open" data-workspace-tab="${key}">Bölümü aç ${icon('arrow')}</button></article>`).join('')}</div>`;
         }
         function navigate(id, tab, replace = false) {
             if (!canLeave()) return false;

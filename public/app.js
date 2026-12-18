@@ -290,7 +290,7 @@
     ];
     // Varsayılan olarak işaretlenmeyen hassas yetkiler.
     const OPT_IN_APP_PERMISSIONS = ['manageRecovery', 'manageNusuk'];
-    const APP_TAB_PERMISSIONS = { dashboard: 'viewDashboard', tours: 'viewTours', passengers: 'viewPassengers', accounting: 'viewAccounting', costs: 'viewCosts', buses: 'viewPassengers', nusuk: 'viewPassengers' };
+    const APP_TAB_PERMISSIONS = { dashboard: 'viewDashboard', tours: 'viewTours', passengers: 'viewPassengers', accounting: 'viewAccounting', costs: 'viewCosts', buses: 'viewPassengers', passports: 'viewPassengers', nusuk: 'viewPassengers' };
     const APP_ACTION_VIEW_PERMISSIONS = {
         manageTours: 'viewTours', managePassengers: 'viewPassengers', deletePassengerLists: 'viewPassengers', exportPassengerLists: 'viewPassengers',
         managePrices: 'viewAccounting', recordPayments: 'viewAccounting', voidPayments: 'viewAccounting', printReceipts: 'viewAccounting',
@@ -504,6 +504,8 @@
             ['passengers', 'accounting', 'costs', 'users'].forEach(tab => {
                 document.querySelectorAll(`[data-tab="${tab}"], #tab-${tab}`).forEach(element => { element.hidden = true; element.style.display = 'none'; });
             });
+            // Pasaport bilgileri yalnız muhasebe uygulamasında görünür.
+            document.querySelectorAll('[data-tab="passports"], #tab-passports').forEach(element => { element.hidden = true; element.style.display = 'none'; });
             const statLists = $('statLists');
             if (statLists?.closest('article')) statLists.closest('article').hidden = true;
             const topbarTitle = document.querySelector('.admin-topbar h1');
@@ -2550,6 +2552,7 @@
         workspaceUI?.refresh();
         if ($('tab-buses')?.classList.contains('active')) renderBusWorkspace();
         if ($('tab-nusuk')?.classList.contains('active')) renderNusuk();
+        if ($('tab-passports')?.classList.contains('active')) renderPassportOverview();
     }
 
     function renderDashboard() {
@@ -2579,6 +2582,7 @@
         }
         if (tab === 'costs' && IS_APP_MODE) renderCostAccounting();
         if (tab === 'buses') renderBusWorkspace();
+        if (tab === 'passports') renderPassportOverview();
         if (tab === 'nusuk') renderNusuk();
         if (tab === 'users' && isAppOwner()) loadDesktopUsers();
         if (tab === 'passengers') renderPassengerAdmin();
@@ -3927,6 +3931,7 @@
     }
 
     let nusukPanel = null;
+    let passportOverview = null;
     const NUSUK_TOUR_TYPES = ['umre', 'hac'];
 
     function nusukTours() {
@@ -4009,6 +4014,22 @@
             companyName: () => currentCompany().name,
             escapeHtml, formatDate: formatDateDMY, toast
         });
+    }
+
+    function setupPassportOverview() {
+        if (!$('passportOverview') || !window.TurizmPassportOverview) return;
+        passportOverview = window.TurizmPassportOverview.createPanel({
+            root: $('passportOverview'),
+            getContexts: () => state ? workspacePassengerContexts() : [],
+            fixedTourId: workspaceTourId,
+            flightDateFor: list => getListFlightDate(list),
+            escapeHtml, formatDate: formatDateDMY
+        });
+    }
+
+    function renderPassportOverview() {
+        if (!state || !hasPermission('viewPassengers')) return;
+        passportOverview?.refresh();
     }
 
     function renderNusuk() {
@@ -5052,6 +5073,7 @@
         if ($('globalPassengerSearch')) $('globalPassengerSearch').addEventListener('input', handleAccountingSearch);
         setupPaymentStatusPanel();
         setupNusukPanel();
+        setupPassportOverview();
         if ($('costTourSelect')) $('costTourSelect').addEventListener('change', event => {
             if (workspaceUI && !workspaceUI.canLeave()) { event.target.value = selectedCostTourId; return; }
             selectedCostTourId = event.target.value; loadSelectedTourCosts();

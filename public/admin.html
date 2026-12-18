@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="sidebar-nav.css?v=20261020-guide2">
 <link rel="stylesheet" href="payment-status.css?v=20261031-pay2">
 <link rel="stylesheet" href="nusuk-tracking.css?v=20261101-nusuk4">
+<link rel="stylesheet" href="passport-overview.css?v=20261218-passport1">
 <link rel="stylesheet" href="rooming-board.css?v=20261106-sync1">
 </head>
 <body data-page="admin" class="admin-body">
@@ -64,6 +65,7 @@
             <button class="admin-tab" data-tab="blog">Merak Edilenler / Blog</button>
             <button class="admin-tab" data-tab="passengers" data-permission="viewPassengers">Yolcu Listesi PDF</button>
             <button class="admin-tab" data-tab="accounting" data-permission="viewAccounting">Muhasebe &amp; Makbuz</button>
+            <button class="admin-tab" data-tab="passports" data-permission="viewPassengers">Pasaport Bilgileri</button>
             <button class="admin-tab" data-tab="nusuk" data-permission="viewPassengers">Nusuk Takip</button>
             <button class="admin-tab desktop-only" data-tab="costs" data-permission="viewCosts">Maliyet &amp; Net Kâr</button>
             <button class="admin-tab desktop-only desktop-owner-only" data-tab="users">Kullanıcılar &amp; Yetkiler</button>
@@ -574,6 +576,7 @@
                 </form>
             </section>
             <section id="tab-buses" class="admin-panel"></section>
+            <section id="tab-passports" class="admin-panel"><div class="passport-overview" id="passportOverview"></div></section>
             <section id="tab-nusuk" class="admin-panel"><div class="nusuk-panel" id="nusukPanel"></div></section>
         </main>
     </div>
@@ -592,7 +595,7 @@
     <script src="bus-shared-picker.js?v=20261002-mobile3"></script>
     <script src="bus-print.js?v=20261209-print4"></script>
     <script src="bus-workspace.js?v=20261209-print1"></script>
-    <script src="workspace-ui.js?v=20261101-nusuk3"></script>
+    <script src="workspace-ui.js?v=20261218-passport1"></script>
     <script src="passenger-fields.js?v=20261002-mobile3"></script>
     <script src="/umre-visuals.js?v=20260930-1"></script>
     <script src="/tour-card.js?v=20260930-1"></script>
@@ -608,8 +611,9 @@
 <script src="sidebar-nav.js?v=20261020-guide2"></script>
 <script src="payment-status.js?v=20261031-pay2"></script>
 <script src="nusuk-tracking.js?v=20261101-nusuk4"></script>
+<script src="passport-overview.js?v=20261218-passport1"></script>
 <script src="rooming-board.js?v=20261103-rooms2"></script>
-<script src="app.js?v=20261209-sync2"></script>
+<script src="app.js?v=20261218-passport1"></script>
 <div id="dataSaveStatus" class="data-save-status" role="status" aria-live="polite" hidden><span aria-hidden="true"></span> İşleminiz kaydediliyor…</div>
 </body>
 </html>

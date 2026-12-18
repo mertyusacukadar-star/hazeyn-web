@@ -1,9 +1,11 @@
-const CACHE_NAME = 'turizm-v29-print-clean';
+const CACHE_NAME = 'turizm-v30-passports';
 const APP_SHELL = [
   '/rooming-board.js?v=20261103-rooms2',
   '/rooming-board.css?v=20261106-sync1',
   '/nusuk-tracking.js?v=20261101-nusuk4',
   '/nusuk-tracking.css?v=20261101-nusuk4',
+  '/passport-overview.js?v=20261218-passport1',
+  '/passport-overview.css?v=20261218-passport1',
   '/payment-status.js?v=20261031-pay2',
   '/payment-status.css?v=20261031-pay2',
   '/passenger-registration.js?v=20261106-sync1',
@@ -40,12 +42,12 @@ const APP_SHELL = [
   '/mrz-camera.js?v=20260917-livecamera2',
   '/document-reader.js?v=20260917-livecamera2',
   '/workspace-ui.css?v=20261002-mobile3',
-  '/workspace-ui.js?v=20261101-nusuk3',
+  '/workspace-ui.js?v=20261218-passport1',
   '/sidebar-nav.css?v=20261020-guide2',
   '/sidebar-nav.js?v=20261020-guide2',
   '/assets/app-icon-hazeyn-64.png',
   '/assets/app-icon-hakikat-64.png',
-  '/app.js?v=20261209-sync2',
+  '/app.js?v=20261218-passport1',
   '/vendor/exceljs.min.js?v=4.4.0',
   '/assets/mobile-app-icon-192.png',
   '/assets/mobile-app-icon-512.png',
