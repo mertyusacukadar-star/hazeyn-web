@@ -3646,6 +3646,17 @@
         </div>`;
     }
 
+    // Kaydedilmiş listede önemli bilgisi eksik yolcuları adıyla gösterir (TC, cinsiyet, doğum tarihi, pasaport no ve bitiş).
+    function missingInfoHtml(l) {
+        if (!(l.passengers || []).length) return '';
+        const people = window.TurizmPassengerRegistration.missingInfoList(l.passengers);
+        if (!people.length) return '<div class="missing-info-box complete">Bütün yolcuların önemli bilgileri girilmiş.</div>';
+        return `<details class="missing-info-box" ${people.length <= 8 ? 'open' : ''}>
+            <summary><b>${people.length} yolcunun önemli bilgisi eksik</b> <small>TC, cinsiyet, doğum tarihi, pasaport no ve pasaport bitiş tarihine bakılır.</small></summary>
+            <ul>${people.map(person => `<li><b>${escapeHtml(person.name)}</b><span>${person.missing.map(label => `<i>${escapeHtml(label)}</i>`).join('')}</span></li>`).join('')}</ul>
+        </details>`;
+    }
+
     function passengerListCard(l) {
         const tourTitle = (state.tours.find(t => t.id === l.tourId) || {}).title || l.title || '-';
         const total = (l.passengers || []).length;
@@ -3676,6 +3687,7 @@
                 ${hasPermission('deletePassengerLists') ? `<button class="icon-btn danger" data-delete-list="${escapeHtml(l.id)}">Sil</button>` : ''}
             </div>
         </div>
+        ${missingInfoHtml(l)}
         <div class="rooming-export-options"><label><input type="checkbox" data-rooming-relationships="${escapeHtml(l.id)}" ${includeRoomingRelationships(l.id) ? 'checked' : ''}><span>Yakınlık bilgisini göster <small>Oda listesi önizlemesine ve Excel çıktısına eklenir.</small></span></label></div>
         <input type="checkbox" id="filter-expiring-${escapeHtml(l.id)}" class="filter-expiring-cb">
         <label for="filter-expiring-${escapeHtml(l.id)}" class="filter-expiring-label">Sadece Pasaport Süresi Yetersiz Olanları Göster</label>

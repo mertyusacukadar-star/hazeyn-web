@@ -19,3 +19,19 @@
   body #passengerEditorCard .form-actions{display:flex;flex-wrap:wrap;gap:8px}
   body #passengerEditorCard .form-actions button{flex:1 1 40%;min-height:44px;padding:10px}
 }
+/* Kayıtlı listede önemli bilgisi eksik yolcular */
+.missing-info-box{margin:0 18px 12px;padding:12px 14px;border:1px solid #e8c9a0;border-radius:14px;background:#fff8ee;color:#5a3a12}
+.missing-info-box summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.missing-info-box summary b{color:#a5520d}
+.missing-info-box summary small{color:#8a6a45;font-size:12px}
+.missing-info-box ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:260px;overflow:auto}
+.missing-info-box li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-top:1px dashed #ecd6b8}
+.missing-info-box li>span{display:flex;flex-wrap:wrap;gap:5px}
+.missing-info-box i{font-style:normal;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:#b2433a1a;color:#b2433a}
+.missing-info-box.complete{border-color:#b9dcc5;background:#f1faf4;color:#1f7a45;font-weight:800;font-size:14px}
+html.accounting-app[data-theme=dark] .missing-info-box{background:#3a2a17;border-color:#6b4d2a;color:#f3dcc0}
+html.accounting-app[data-theme=dark] .missing-info-box summary b{color:#ffc27a}
+html.accounting-app[data-theme=dark] .missing-info-box summary small{color:#d9b98f}
+html.accounting-app[data-theme=dark] .missing-info-box li{border-color:#6b4d2a}
+html.accounting-app[data-theme=dark] .missing-info-box i{background:#ff8f8526;color:#ffb5ae}
+html.accounting-app[data-theme=dark] .missing-info-box.complete{background:#173527;border-color:#2c6146;color:#9be3b6}
