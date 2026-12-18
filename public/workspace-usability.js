@@ -16,7 +16,7 @@
   mobile.addEventListener('change',()=>{size=mobile.matches?5:15;page=0;render();});
   const fold=s=>String(s||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
   function render(){
-   const all=[...body.rows],query=fold(search.value),rows=all.filter(row=>!query||['.p-name','.p-tc','.p-passport'].some(sel=>fold(row.querySelector(sel)?.value).includes(query)));
+   const all=[...body.rows],query=fold(search.value),rows=all.filter(row=>!row.classList.contains('info-filter-hidden')).filter(row=>!query||['.p-name','.p-tc','.p-passport'].some(sel=>fold(row.querySelector(sel)?.value).includes(query)));
    page=Math.max(0,Math.min(page,Math.ceil(rows.length/size)-1));const visible=new Set(rows.slice(page*size,(page+1)*size));
    all.forEach((row,i)=>{row.hidden=!visible.has(row);row.dataset.position=(i+1)+'. YOLCU';const name=row.querySelector('.p-name');if(name){name.rows=1;name.style.height='auto';if(visible.has(row))name.style.height=Math.max(36,name.scrollHeight+2)+'px';name.title=name.value;row.querySelector('.remove-row')?.setAttribute('aria-label',(name.value||'Boş yolcu satırı')+' — sil');}});
    bar.querySelector('[data-count]').textContent=rows.length?`${page*size+1}–${Math.min((page+1)*size,rows.length)} / ${rows.length} yolcu`:'Yolcu bulunamadı';
@@ -25,6 +25,8 @@
   }
   search.oninput=()=>{page=0;render();};bar.querySelector('[data-prev]').onclick=()=>{page--;render();};bar.querySelector('[data-next]').onclick=()=>{page++;render();};
   new MutationObserver(render).observe(body,{childList:true});
+  // Bilgi durumu düğmeleri (Tam / Yarım / Bilgi yok) süzünce baştan sayfala; düğme değil satır değişikliğiyse sayfa yerinde kalır.
+  body.addEventListener('passenger-info-filter',e=>{if(e.detail?.fromButton)page=0;render();});
   let observedWidth=-1;new ResizeObserver(entries=>{const width=entries[0].contentRect.width;if(width!==observedWidth){observedWidth=width;render();}}).observe(table.parentElement);
   body.addEventListener('input',e=>{if(e.target.matches('.p-name')){e.target.title=e.target.value;e.target.style.height='auto';e.target.style.height=Math.max(36,e.target.scrollHeight+2)+'px';e.target.closest('tr').querySelector('.remove-row')?.setAttribute('aria-label',(e.target.value||'Boş yolcu satırı')+' — sil');}});
   document.getElementById('addPassengerRow')?.addEventListener('click',()=>queueMicrotask(()=>{search.value='';page=Math.floor((body.rows.length-1)/size);render();const field=body.lastElementChild?.querySelector('.p-name');field?.scrollIntoView({block:'center'});field?.focus();}));

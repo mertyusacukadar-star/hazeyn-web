@@ -55,7 +55,7 @@ const R=root.TurizmPassengerRegistration,tbody=document.querySelector('#passenge
 if(R&&tbody){
   const bar=document.createElement('div');bar.className='info-stats';bar.setAttribute('role','group');bar.setAttribute('aria-label','Yolcu bilgi durumu');bar.hidden=true;
   (editor.querySelector('.table-wrap')||tbody.closest('table')).before(bar);
-  let filter='all',queued=false,refilter=false;
+  let filter='all',queued=false,refilter=false,fromButton=false;
   const val=(tr,s)=>tr.querySelector(s)?.value||'';
   const read=tr=>({name:val(tr,'.p-name').trim(),tc:val(tr,'.p-tc'),gender:val(tr,'.p-gender'),birthDate:val(tr,'.p-birth'),passportNo:val(tr,'.p-passport'),passportEnd:val(tr,'.p-pass-end')});
   const labels={all:'Toplam yolcu',complete:'Bilgileri tam',partial:'Yarım',none:'Bilgi yok'};
@@ -75,13 +75,15 @@ if(R&&tbody){
       // Yazarken satır gözden kaybolmasın: süzme yalnız düğmeye basınca ve satır eklenince yenilenir. Boş yeni satır hep görünür.
       if(refilter)tr.classList.toggle('info-filter-hidden',!blank&&filter!=='all'&&st.level!==filter);
     }
-    refilter=false;
+    // Sayfalama (Yolcu bul / Önceki-Sonraki) süzülen satırları atlayıp kalanları 1. sayfadan dizer.
+    if(refilter)tbody.dispatchEvent(new CustomEvent('passenger-info-filter',{detail:{fromButton}}));
+    refilter=fromButton=false;
     const total=counts.complete+counts.partial+counts.none;
     bar.hidden=!total;
     bar.innerHTML=Object.entries(labels).map(([key,label])=>`<button type="button" data-info-filter="${key}" class="info-${key}${filter===key?' active':''}" aria-pressed="${filter===key}"><span>${label}</span><b>${key==='all'?total:counts[key]}</b></button>`).join('')+'<small>TC, cinsiyet, doğum tarihi, pasaport no ve pasaport bitiş tarihine bakılır.</small>';
   }
   function schedule(again){refilter=refilter||again;if(!queued){queued=true;requestAnimationFrame(draw);}}
-  bar.addEventListener('click',e=>{const b=e.target.closest('[data-info-filter]');if(!b)return;filter=filter===b.dataset.infoFilter?'all':b.dataset.infoFilter;schedule(true);});
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-info-filter]');if(!b)return;filter=filter===b.dataset.infoFilter?'all':b.dataset.infoFilter;fromButton=true;schedule(true);});
   tbody.addEventListener('input',()=>schedule(false));tbody.addEventListener('change',()=>schedule(false));
   new MutationObserver(()=>schedule(true)).observe(tbody,{childList:true});
   schedule(true);

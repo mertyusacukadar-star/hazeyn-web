@@ -28,6 +28,12 @@ assert.doesNotMatch(fields, /\.value\s*=(?!=)[^;]*infoStatus/, 'yalnız gösteri
 // Kaldırılanlar geri gelmez: ayrı pasaport bölümü ve kayıtlı liste kartındaki kutu.
 assert.doesNotMatch(app, /missingInfoHtml|missing-info-box|passport-overview|TurizmPassportOverview/);
 assert.ok(admin.indexOf('passenger-registration.js?v=') < admin.indexOf('passenger-fields.js?v='), 'durum modülü önce yüklenir');
-assert.match(worker, /\/passenger-fields\.js\?v=20261218-info1/);
+assert.match(worker, /\/passenger-fields\.js\?v=20261218-info2/);
+// Süzme sayfalamayla birlikte çalışır: süzülen yolcular başka sayfada kalmaz, 1. sayfadan dizilir.
+const usability = read('workspace-usability.js');
+assert.match(fields, /dispatchEvent\(new CustomEvent\('passenger-info-filter'/);
+assert.match(usability, /all\.filter\(row=>!row\.classList\.contains\('info-filter-hidden'\)\)/);
+assert.match(usability, /addEventListener\('passenger-info-filter',e=>\{if\(e\.detail\?\.fromButton\)page=0;render\(\);\}\)/);
+assert.match(worker, /\/workspace-usability\.js\?v=20261218-info2/);
 
 console.log('Passenger info status: complete/partial/none, editor filter buttons and removed list-card box passed.');
