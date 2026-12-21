@@ -57,8 +57,16 @@ if(R&&tbody){
   (editor.querySelector('.table-wrap')||tbody.closest('table')).before(bar);
   let filter='all',queued=false,refilter=false,fromButton=false;
   const val=(tr,s)=>tr.querySelector(s)?.value||'';
-  const read=tr=>({name:val(tr,'.p-name').trim(),tc:val(tr,'.p-tc'),gender:val(tr,'.p-gender'),birthDate:val(tr,'.p-birth'),passportNo:val(tr,'.p-passport'),passportEnd:val(tr,'.p-pass-end')});
-  const fieldInput={tc:'.p-tc',gender:'.p-gender',birthDate:'.p-birth',passportNo:'.p-passport',passportEnd:'.p-pass-end'};
+  const read=tr=>({name:val(tr,'.p-name').trim(),tc:val(tr,'.p-tc'),gender:val(tr,'.p-gender'),birthDate:val(tr,'.p-birth'),passportNo:val(tr,'.p-passport'),passportStart:val(tr,'.p-pass-start'),passportEnd:val(tr,'.p-pass-end')});
+  const fieldInput={tc:'.p-tc',gender:'.p-gender',birthDate:'.p-birth',passportNo:'.p-passport',passportStart:'.p-pass-start',passportEnd:'.p-pass-end'};
+  const labelOf=Object.fromEntries(R.importantFields);
+  // Rozet: "Bilgileri tam" düz yazı; eksikler tek tek düğme, hangisine basılırsa o alana gidilir.
+  function badgeHtml(st,p){
+    if(st.level==='complete')return 'Bilgileri tam';
+    const keys=R.importantFields.map(([k])=>k).filter(k=>!String(p[k]||'').trim());
+    if(st.level==='none')return `<button type="button" data-go-field="${keys[0]}" title="Bilgi girmeye başla">Bilgi girilmemiş</button>`;
+    return 'Eksik: '+keys.map(k=>`<button type="button" data-go-field="${k}" title="${labelOf[k]} alanına git">${labelOf[k]}</button>`).join(', ');
+  }
   const labels={all:'Toplam yolcu',complete:'Bilgileri tam',partial:'Yarım',none:'Bilgi yok'};
   function draw(){
     queued=false;const counts={complete:0,partial:0,none:0};
@@ -70,8 +78,8 @@ if(R&&tbody){
       if(blank)badge?.remove();
       else{
         counts[st.level]++;
-        if(!badge&&cell){badge=document.createElement('button');badge.type='button';badge.className='info-badge';cell.append(badge);}
-        if(badge){badge.dataset.level=st.level;badge.textContent=st.level==='complete'?'Bilgileri tam':st.level==='none'?'Bilgi girilmemiş':'Eksik: '+st.missing.join(', ');badge.title=st.level==='complete'?'':'Eksik bilgiye git';badge.tabIndex=st.level==='complete'?-1:0;}
+        if(!badge&&cell){badge=document.createElement('span');badge.className='info-badge';cell.append(badge);}
+        if(badge){badge.dataset.level=st.level;const html=badgeHtml(st,p);if(badge.dataset.html!==html){badge.dataset.html=html;badge.innerHTML=html;}}
       }
       // Yazarken satır gözden kaybolmasın: süzme yalnız düğmeye basınca ve satır eklenince yenilenir. Boş yeni satır hep görünür.
       if(refilter)tr.classList.toggle('info-filter-hidden',!blank&&filter!=='all'&&st.level!==filter);
@@ -81,15 +89,14 @@ if(R&&tbody){
     refilter=fromButton=false;
     const total=counts.complete+counts.partial+counts.none;
     bar.hidden=!total;
-    bar.innerHTML=Object.entries(labels).map(([key,label])=>`<button type="button" data-info-filter="${key}" class="info-${key}${filter===key?' active':''}" aria-pressed="${filter===key}"><span>${label}</span><b>${key==='all'?total:counts[key]}</b></button>`).join('')+'<small>TC, cinsiyet, doğum tarihi, pasaport no ve pasaport bitiş tarihine bakılır.</small>';
+    bar.innerHTML=Object.entries(labels).map(([key,label])=>`<button type="button" data-info-filter="${key}" class="info-${key}${filter===key?' active':''}" aria-pressed="${filter===key}"><span>${label}</span><b>${key==='all'?total:counts[key]}</b></button>`).join('')+'<small>TC, cinsiyet, doğum tarihi, pasaport no, pasaport başlangıç ve bitiş tarihine bakılır. Eksik alanın adına basınca o alana gidilir.</small>';
   }
   function schedule(again){refilter=refilter||again;if(!queued){queued=true;requestAnimationFrame(draw);}}
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-info-filter]');if(!b)return;filter=filter===b.dataset.infoFilter?'all':b.dataset.infoFilter;fromButton=true;schedule(true);});
-  // "Eksik: ..." rozetine basınca o satırdaki ilk boş önemli alana kaydırıp imleci oraya koyar.
+  // Rozetteki eksik alan adına (ör. "Pasaport Bitiş") basınca o satırda tam o alana kaydırıp imleci oraya koyar.
   tbody.addEventListener('click',e=>{
-    const badge=e.target.closest('.info-badge');if(!badge||badge.dataset.level==='complete')return;
-    const tr=badge.closest('tr'),p=read(tr),key=R.importantFields.map(([k])=>k).find(k=>!String(p[k]||'').trim());
-    const input=key&&tr.querySelector(fieldInput[key]);if(!input)return;
+    const go=e.target.closest('.info-badge [data-go-field]');if(!go)return;
+    const input=go.closest('tr').querySelector(fieldInput[go.dataset.goField]);if(!input)return;
     input.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});input.focus({preventScroll:true});
     input.classList.remove('info-jump');void input.offsetWidth;input.classList.add('info-jump');setTimeout(()=>input.classList.remove('info-jump'),1600);
   });

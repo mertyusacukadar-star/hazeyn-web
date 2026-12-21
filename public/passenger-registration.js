@@ -174,7 +174,7 @@ function swapRooms(passengers,firstId,secondId){
  return applyRoomLayout(passengers,layout);
 }
 // Uçuş ve vize için gereken bilgiler; telefon, not, oda gibi alanlar eksik sayılmaz.
-const importantFields=[['tc','TC No'],['gender','Cinsiyet'],['birthDate','Doğum Tarihi'],['passportNo','Pasaport No'],['passportEnd','Pasaport Bitiş']];
+const importantFields=[['tc','TC No'],['gender','Cinsiyet'],['birthDate','Doğum Tarihi'],['passportNo','Pasaport No'],['passportStart','Pasaport Başlangıç'],['passportEnd','Pasaport Bitiş']];
 function missingInfo(p){return importantFields.filter(([key])=>!String(p?.[key]??'').trim()).map(([,label])=>label);}
 // complete: hepsi girilmiş, partial: bir kısmı, none: hiçbiri (yalnız adıyla kayıtlı).
 function infoStatus(p){const missing=missingInfo(p);return {level:!missing.length?'complete':missing.length===importantFields.length?'none':'partial',missing};}
