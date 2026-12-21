@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turizm-v33-info-pages';
+const CACHE_NAME = 'turizm-v34-info-jump';
 const APP_SHELL = [
   '/rooming-board.js?v=20261103-rooms2',
   '/rooming-board.css?v=20261106-sync1',
@@ -22,8 +22,8 @@ const APP_SHELL = [
   '/company-config.js?v=20261020-icons1',
   '/bus-companies.js?v=20261002-mobile3',
   '/bus-shared-picker.js?v=20261002-mobile3',
-  '/passenger-fields.js?v=20261218-info2',
-  '/passenger-fields.css?v=20261218-info1',
+  '/passenger-fields.js?v=20261221-jump1',
+  '/passenger-fields.css?v=20261221-jump1',
   '/bus-print.js?v=20261209-print4',
   '/bus-plan.js?v=20261020-guide2',
   '/bus-workspace.js?v=20261209-print1',

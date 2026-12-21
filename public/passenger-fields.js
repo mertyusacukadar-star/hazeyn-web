@@ -58,6 +58,7 @@ if(R&&tbody){
   let filter='all',queued=false,refilter=false,fromButton=false;
   const val=(tr,s)=>tr.querySelector(s)?.value||'';
   const read=tr=>({name:val(tr,'.p-name').trim(),tc:val(tr,'.p-tc'),gender:val(tr,'.p-gender'),birthDate:val(tr,'.p-birth'),passportNo:val(tr,'.p-passport'),passportEnd:val(tr,'.p-pass-end')});
+  const fieldInput={tc:'.p-tc',gender:'.p-gender',birthDate:'.p-birth',passportNo:'.p-passport',passportEnd:'.p-pass-end'};
   const labels={all:'Toplam yolcu',complete:'Bilgileri tam',partial:'Yarım',none:'Bilgi yok'};
   function draw(){
     queued=false;const counts={complete:0,partial:0,none:0};
@@ -69,8 +70,8 @@ if(R&&tbody){
       if(blank)badge?.remove();
       else{
         counts[st.level]++;
-        if(!badge&&cell){badge=document.createElement('span');badge.className='info-badge';cell.append(badge);}
-        if(badge){badge.dataset.level=st.level;badge.textContent=st.level==='complete'?'Bilgileri tam':st.level==='none'?'Bilgi girilmemiş':'Eksik: '+st.missing.join(', ');}
+        if(!badge&&cell){badge=document.createElement('button');badge.type='button';badge.className='info-badge';cell.append(badge);}
+        if(badge){badge.dataset.level=st.level;badge.textContent=st.level==='complete'?'Bilgileri tam':st.level==='none'?'Bilgi girilmemiş':'Eksik: '+st.missing.join(', ');badge.title=st.level==='complete'?'':'Eksik bilgiye git';badge.tabIndex=st.level==='complete'?-1:0;}
       }
       // Yazarken satır gözden kaybolmasın: süzme yalnız düğmeye basınca ve satır eklenince yenilenir. Boş yeni satır hep görünür.
       if(refilter)tr.classList.toggle('info-filter-hidden',!blank&&filter!=='all'&&st.level!==filter);
@@ -84,6 +85,14 @@ if(R&&tbody){
   }
   function schedule(again){refilter=refilter||again;if(!queued){queued=true;requestAnimationFrame(draw);}}
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-info-filter]');if(!b)return;filter=filter===b.dataset.infoFilter?'all':b.dataset.infoFilter;fromButton=true;schedule(true);});
+  // "Eksik: ..." rozetine basınca o satırdaki ilk boş önemli alana kaydırıp imleci oraya koyar.
+  tbody.addEventListener('click',e=>{
+    const badge=e.target.closest('.info-badge');if(!badge||badge.dataset.level==='complete')return;
+    const tr=badge.closest('tr'),p=read(tr),key=R.importantFields.map(([k])=>k).find(k=>!String(p[k]||'').trim());
+    const input=key&&tr.querySelector(fieldInput[key]);if(!input)return;
+    input.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});input.focus({preventScroll:true});
+    input.classList.remove('info-jump');void input.offsetWidth;input.classList.add('info-jump');setTimeout(()=>input.classList.remove('info-jump'),1600);
+  });
   tbody.addEventListener('input',()=>schedule(false));tbody.addEventListener('change',()=>schedule(false));
   new MutationObserver(()=>schedule(true)).observe(tbody,{childList:true});
   schedule(true);
